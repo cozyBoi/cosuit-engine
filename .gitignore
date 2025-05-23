@@ -1,0 +1,50 @@
+.vscode/
+
+# 빌드 디렉토리
+build/
+build-*/
+
+# 도구
+tools/
+
+# CMake 파일들
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# 컴파일 아티팩트
+*.o
+*.obj
+*.out
+*.a
+*.so
+*.exe
+*.dll
+
+# 로그 파일
+*.log
+
+# 백업 및 임시파일
+*~
+*.swp
+*.bak
+*.tmp
+
+# VSCode 설정
+.vscode/
+
+# Python 등 스크립트 캐시
+__pycache__/
+*.pyc
+
+# macOS 관련
+.DS_Store
+
+# 설정/실행용 임시파일
+*.run
+*.pid
+
+# 테스트 결과
+Testing/
+CTestTestfile.cmake
