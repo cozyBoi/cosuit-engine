@@ -1,4 +1,4 @@
-#include "node_4.hpp"
+#include "LcmHandler.hpp"
 
 int main(int argc, char **argv)
 {
@@ -9,15 +9,16 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    Handler handler; // 각 체널별로 데이터를 read하는 코드
-    lc.subscribe("FINAL_2", &Handler::onMessageFinal1, &handler);
-    lc.subscribe("FINAL_1", &Handler::onMessageFinal2, &handler);
+    LcmHandler handler; // 각 체널별로 데이터를 read하는 코드
+    lc.subscribe(SQUAT_WALK_DECTECT, &LcmHandler::onMessageSquatWalk, &handler);
+    lc.subscribe(GAIT_PHASE_DECTECT, &LcmHandler::onMessageGaitPhase, &handler);
+    lc.subscribe(GROUND_SLOPE_DECTECT, &LcmHandler::onMessageGroundSlope, &handler);
 
-    std::thread lcm_thread([&lc]()
-                           {
+    std::thread lcm_thread([&lc](){
         while (true) {
             lc.handle();
-        } });
+        } 
+    });
 
     while (true)
     {
