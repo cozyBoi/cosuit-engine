@@ -3,6 +3,7 @@
 #include <chrono>
 #include <iostream>
 #include <thread>
+#include "SyncQueue.hpp"
 #include <lcm/lcm-cpp.hpp>
 #include "send_2/squat_walk.hpp"
 #include "send_2/gait_phase.hpp"
@@ -31,8 +32,11 @@ private:
     bool is_on;
     const int timeout_duration;
     int condition;
-    int last_condition;
     std::chrono::steady_clock::time_point last_on_time;
+
+    SyncQueue<send_2::squat_walk> squat_walk_queue;
+    SyncQueue<send_2::gait_phase> gait_phase_queue;
+    SyncQueue<send_2::ground_slope> ground_slope_queue;
 
     void processStateMessage(int value);
     void isTimeOut();

@@ -2,17 +2,17 @@
 
 void LcmHandler::onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::squat_walk *msg)
 {
-    processStateMessage(msg->action[0]);
+    squat_walk_queue.push(msg);
 }
 
 void LcmHandler::onMessageGaitPhase(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::gait_phase *msg)
 {
-    processStateMessage(msg->action[0]);
+    gait_phase_queue.push(msg);
 }
 
 void LcmHandler::onMessageGroundSlope(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::ground_slope *msg)
 {
-    processStateMessage(msg->action[0]);
+    ground_slope_queue.push(msg);
 }
 
 void LcmHandler::checkTimeout() // timeout을 만들기 위해 만든 함수 5초가 넘을 경우 강제로 condition 2 설정
