@@ -2,10 +2,6 @@
 
 void LcmHandler::processStateMessages()
 {
-    std::lock_guard<std::mutex> g(handler_lock);
-    if(!isReadyToHandle()){
-        return;
-    }
     send_2::squat_walk sw = squat_walk_queue.frontAndPop();
     send_2::gait_phase gp = gait_phase_queue.frontAndPop();
     send_2::ground_slope gs = ground_slope_queue.frontAndPop();
@@ -19,6 +15,7 @@ void LcmHandler::processStateMessages()
         if(gp.values[1] == 2){
             // HS시 액티베이트
             condition = ACTIVATE;
+            last_on_time = std::chrono::steady_clock::now();
         }
         // 나머지 경우 
         condition = DEACTIVATE;
@@ -27,6 +24,8 @@ void LcmHandler::processStateMessages()
 
 void LcmHandler::onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::squat_walk *msg)
 {
+    // 프로세스하는동안 push 하는 것 방지
+    std::lock_guard<std::mutex> g(handler_lock);
     squat_walk_queue.push(msg);
     if(isReadyToHandle()){
         processStateMessages();
@@ -35,6 +34,7 @@ void LcmHandler::onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::s
 
 void LcmHandler::onMessageGaitPhase(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::gait_phase *msg)
 {
+    std::lock_guard<std::mutex> g(handler_lock);
     gait_phase_queue.push(msg);
     if(isReadyToHandle()){
         processStateMessages();
@@ -43,6 +43,7 @@ void LcmHandler::onMessageGaitPhase(const lcm::ReceiveBuffer *rbuf, const std::s
 
 void LcmHandler::onMessageGroundSlope(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::ground_slope *msg)
 {
+    std::lock_guard<std::mutex> g(handler_lock);
     ground_slope_queue.push(msg);
     if(isReadyToHandle()){
         processStateMessages();
@@ -57,7 +58,7 @@ void LcmHandler::checkTimeout()
     }
 }
 
-void LcmHandler::isTimeOut()
+bool LcmHandler::isTimeOut()
 {
     return std::chrono::steady_clock::now() - last_on_time > std::chrono::milliseconds(timeout_duration_ms);
 }

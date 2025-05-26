@@ -10,9 +10,9 @@
 #include "send_2/gait_phase.hpp"
 #include "send_2/ground_slope.hpp"
 
-#define SQUAT_WALK_DECTECT "SQUAT_WALK"
-#define GAIT_PHASE_DECTECT "GAIT_PHASE"
-#define GROUND_SLOPE_DECTECT "GROUND_SLOPE"
+#define SQUAT_WALK_DETECT "SQUAT_WALK"
+#define GAIT_PHASE_DETECT "GAIT_PHASE"
+#define GROUND_SLOPE_DETECT "GROUND_SLOPE"
 
 enum control_condition{
     ERROR,
@@ -41,5 +41,5 @@ private:
 
     void processStateMessages();
     bool isReadyToHandle();
-    void isTimeOut();
+    bool isTimeOut();
 };
