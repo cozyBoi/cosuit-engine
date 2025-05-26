@@ -24,18 +24,26 @@ include_directories(
 
 # 소스 파일
 file(GLOB SOURCES
-    ${CMAKE_SOURCE_DIR}/src/*.cpp
+    ${CMAKE_SOURCE_DIR}/src/LcmHandler.cpp
 )
 
-# 실행 파일 생성
-add_executable(cosuit_engine
+# main을 제외한 라이브러리 생성
+add_library(cosuit_engine_lib STATIC
     ${SOURCES}
 )
 
 # 정적 LCM 라이브러리 링크
-target_link_libraries(cosuit_engine
+target_link_libraries(cosuit_engine_lib
     lcm
 )
+
+# 실행 파일 생성
+add_executable(cosuit_engine
+    src/main.cpp
+)
+
+target_link_libraries(cosuit_engine cosuit_engine_lib)
+
 
 enable_testing()
 
@@ -48,8 +56,9 @@ add_executable(
   LcmHandlerTest
   ${TEST_SOURCES}
 )
-target_link_libraries(
-  LcmHandlerTest
+
+target_link_libraries(LcmHandlerTest
+  cosuit_engine_lib
   GTest::gtest_main
 )
 
