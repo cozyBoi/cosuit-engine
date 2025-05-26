@@ -4,6 +4,14 @@ project(cosuit_engine)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# google test
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  URL https://github.com/google/googletest/archive/03597a01ee50ed33e9dfd640b249b4be3799d395.zip
+)
+FetchContent_MakeAvailable(googletest)
+
 # lcm 설정
 find_package(lcm REQUIRED)
 include(${LCM_USE_FILE})
@@ -28,3 +36,22 @@ add_executable(cosuit_engine
 target_link_libraries(cosuit_engine
     lcm
 )
+
+enable_testing()
+
+# 소스 파일
+file(GLOB TEST_SOURCES
+    ${CMAKE_SOURCE_DIR}/test/*.cpp
+)
+
+add_executable(
+  LcmHandlerTest
+  ${TEST_SOURCES}
+)
+target_link_libraries(
+  LcmHandlerTest
+  GTest::gtest_main
+)
+
+include(GoogleTest)
+gtest_discover_tests(LcmHandlerTest)

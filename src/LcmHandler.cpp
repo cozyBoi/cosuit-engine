@@ -55,12 +55,41 @@ void LcmHandler::onMessageGroundSlope(const lcm::ReceiveBuffer *rbuf, const std:
     }
 }
 
+void LcmHandler::init(){
+    if (!lc.good())
+    {
+        std::cerr << "[ERROR] LCM initialization failed!" << std::endl;
+        return;
+    }
+
+    lc.subscribe(SQUAT_WALK_DETECT, &LcmHandler::onMessageSquatWalk, this);
+    lc.subscribe(GAIT_PHASE_DETECT, &LcmHandler::onMessageGaitPhase, this);
+    lc.subscribe(GROUND_SLOPE_DETECT, &LcmHandler::onMessageGroundSlope, this);
+
+    isShutdown = false;
+
+    polling_thread = std::thread([this](){
+        while (!isShutdown) {
+            lc.handle();
+        }
+    });
+}
+
+void LcmHandler::deInit(){
+    isShutdown = true;
+    polling_thread.join();
+}
+
 void LcmHandler::checkTimeout()
 {
     if (condition == ACTIVATE && isTimeOut()){
         std::cout << "Timeout reached. Switching to off state." << std::endl;
         condition = DEACTIVATE;
     }
+}
+
+control_condition LcmHandler::getCondition(){
+    return condition;
 }
 
 bool LcmHandler::isTimeOut()
