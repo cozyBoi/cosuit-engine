@@ -7,18 +7,23 @@ void LcmHandler::processStateMessages()
     send_2::ground_slope gs = ground_slope_queue.frontAndPop();
 
     //TODO add log to track states
+    std::cout << "queue size: sw " << squat_walk_queue.size() << " gp " << gait_phase_queue.size() << " gs " << ground_slope_queue.size() << std::endl;
+
     if(sw.action[0] == 1){
         // Squat
          condition = DEACTIVATE;
     }
     else{
         if(gp.values[1] == 2){
-            // HS시 액티베이트
+            // HS시 ACTIVATE
             condition = ACTIVATE;
             last_on_time = std::chrono::steady_clock::now();
+            std::cout << "Actuator ACTIVATE" << std::endl;
         }
-        // 나머지 경우 
-        condition = DEACTIVATE;
+        else if(gp.values[1] == 1){
+            // TO시 DEACTIVATE
+            condition = DEACTIVATE;
+        }
     }
 }
 
