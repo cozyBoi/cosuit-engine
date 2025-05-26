@@ -5,8 +5,8 @@ template<typename T>
 class SyncQueue{
 public:
     void push(T data);
-    void pop();
-    T front();
+    int size();
+    T frontAndPop();
 private:
     std::mutex q_mutex;
     std::queue<T> q;

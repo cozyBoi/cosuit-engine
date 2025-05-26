@@ -3,6 +3,7 @@
 #include <chrono>
 #include <iostream>
 #include <thread>
+#include <mutex>
 #include "SyncQueue.hpp"
 #include <lcm/lcm-cpp.hpp>
 #include "send_2/squat_walk.hpp"
@@ -22,23 +23,23 @@ enum control_condition{
 class LcmHandler
 {
 public:
-    LcmHandler() : is_on(false), timeout_duration(5000), condition(0), last_condition(0) {} // 주요 변수들
+    LcmHandler() : timeout_duration_ms(5000), condition(DEACTIVATE) {}
     void onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::squat_walk *msg);
     void onMessageGaitPhase(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::gait_phase *msg);
     void onMessageGroundSlope(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::ground_slope *msg);
     void checkTimeout();
 
 private:
-    bool is_on;
-    const int timeout_duration;
-    int condition;
+    const int timeout_duration_ms;
+    control_condition condition;
     std::chrono::steady_clock::time_point last_on_time;
+    std::mutex handler_lock;
 
     SyncQueue<send_2::squat_walk> squat_walk_queue;
     SyncQueue<send_2::gait_phase> gait_phase_queue;
     SyncQueue<send_2::ground_slope> ground_slope_queue;
 
-    void processStateMessage(int value);
+    void processStateMessages();
+    bool isReadyToHandle();
     void isTimeOut();
-    control_condition toControlCondition(int value);
 };

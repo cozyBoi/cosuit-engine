@@ -2,14 +2,14 @@
 
 int main(int argc, char **argv)
 {
-    lcm::LCM lc; // lcm 연결 확인 코드
+    lcm::LCM lc;
     if (!lc.good())
     {
         cerr << "[ERROR] LCM initialization failed!" << endl;
         return 1;
     }
 
-    LcmHandler handler; // 각 체널별로 데이터를 read하는 코드
+    LcmHandler handler;
     lc.subscribe(SQUAT_WALK_DECTECT, &LcmHandler::onMessageSquatWalk, &handler);
     lc.subscribe(GAIT_PHASE_DECTECT, &LcmHandler::onMessageGaitPhase, &handler);
     lc.subscribe(GROUND_SLOPE_DECTECT, &LcmHandler::onMessageGroundSlope, &handler);

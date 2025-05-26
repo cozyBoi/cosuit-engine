@@ -1,58 +1,68 @@
 #include "LcmHandler.hpp"
 
+void LcmHandler::processStateMessages()
+{
+    std::lock_guard<std::mutex> g(handler_lock);
+    if(!isReadyToHandle()){
+        return;
+    }
+    send_2::squat_walk sw = squat_walk_queue.frontAndPop();
+    send_2::gait_phase gp = gait_phase_queue.frontAndPop();
+    send_2::ground_slope gs = ground_slope_queue.frontAndPop();
+
+    //TODO add log to track states
+    if(sw.action[0] == 1){
+        // Squat
+         condition = DEACTIVATE;
+    }
+    else{
+        if(gp.values[1] == 2){
+            // HS시 액티베이트
+            condition = ACTIVATE;
+        }
+        // 나머지 경우 
+        condition = DEACTIVATE;
+    }
+}
+
 void LcmHandler::onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::squat_walk *msg)
 {
     squat_walk_queue.push(msg);
+    if(isReadyToHandle()){
+        processStateMessages();
+    }
 }
 
 void LcmHandler::onMessageGaitPhase(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::gait_phase *msg)
 {
     gait_phase_queue.push(msg);
+    if(isReadyToHandle()){
+        processStateMessages();
+    }
 }
 
 void LcmHandler::onMessageGroundSlope(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::ground_slope *msg)
 {
     ground_slope_queue.push(msg);
+    if(isReadyToHandle()){
+        processStateMessages();
+    }
 }
 
-void LcmHandler::checkTimeout() // timeout을 만들기 위해 만든 함수 5초가 넘을 경우 강제로 condition 2 설정
+void LcmHandler::checkTimeout()
 {
-    if (is_on && isTimeOut())
-    {
+    if (condition == ACTIVATE && isTimeOut()){
         std::cout << "Timeout reached. Switching to off state." << std::endl;
-        is_on = false;
-        condition = 2;
+        condition = DEACTIVATE;
     }
 }
 
-void LcmHandler::isTimeOut(){
-    return std::chrono::steady_clock::now() - last_on_time > std::chrono::milliseconds(timeout_duration);
-}
-
-control_condition LcmHandler::toControlCondition(int value){
-    switch (value){
-        case 1: return DEACTIVATE;
-        case 2: return ACTIVATE;
-        default: return ERROR;
-    }
-}
-
-void LcmHandler::processStateMessage(int value)
+void LcmHandler::isTimeOut()
 {
-    control_condition condition = toControlCondition(value);
-    if (condition == ERROR)
-        return;
-    if (condition == ACTIVATE) // final_2에서 오는 값은 2가 activate, 1이 deactivae이기에 다음과 같이 설정
-    {
-        is_on = true;
-        last_on_time = std::chrono::steady_clock::now();
-        condition = 1;
-        std::cout << "Switching to ON state from channel." << std::endl;
-    }
-    else if (condition == DEACTIVATE && is_on)
-    {
-        is_on = false;
-        condition = 2;
-        std::cout << "Switching to OFF state from channel." << std::endl;
-    }
+    return std::chrono::steady_clock::now() - last_on_time > std::chrono::milliseconds(timeout_duration_ms);
+}
+
+bool LcmHandler::isReadyToHandle()
+{
+    return (squat_walk_queue.size() > 0) && (gait_phase_queue.size() > 0) && (ground_slope_queue.size() > 0);
 }
