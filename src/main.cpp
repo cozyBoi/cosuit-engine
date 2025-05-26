@@ -5,14 +5,14 @@ int main(int argc, char **argv)
     lcm::LCM lc;
     if (!lc.good())
     {
-        cerr << "[ERROR] LCM initialization failed!" << endl;
+        std::cerr << "[ERROR] LCM initialization failed!" << std::endl;
         return 1;
     }
 
     LcmHandler handler;
-    lc.subscribe(SQUAT_WALK_DECTECT, &LcmHandler::onMessageSquatWalk, &handler);
-    lc.subscribe(GAIT_PHASE_DECTECT, &LcmHandler::onMessageGaitPhase, &handler);
-    lc.subscribe(GROUND_SLOPE_DECTECT, &LcmHandler::onMessageGroundSlope, &handler);
+    lc.subscribe(SQUAT_WALK_DETECT, &LcmHandler::onMessageSquatWalk, &handler);
+    lc.subscribe(GAIT_PHASE_DETECT, &LcmHandler::onMessageGaitPhase, &handler);
+    lc.subscribe(GROUND_SLOPE_DETECT, &LcmHandler::onMessageGroundSlope, &handler);
 
     std::thread lcm_thread([&lc](){
         while (true) {

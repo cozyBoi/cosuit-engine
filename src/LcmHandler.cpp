@@ -26,7 +26,7 @@ void LcmHandler::onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::s
 {
     // 프로세스하는동안 push 하는 것 방지
     std::lock_guard<std::mutex> g(handler_lock);
-    squat_walk_queue.push(msg);
+    squat_walk_queue.push(*msg);
     if(isReadyToHandle()){
         processStateMessages();
     }
@@ -35,7 +35,7 @@ void LcmHandler::onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::s
 void LcmHandler::onMessageGaitPhase(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::gait_phase *msg)
 {
     std::lock_guard<std::mutex> g(handler_lock);
-    gait_phase_queue.push(msg);
+    gait_phase_queue.push(*msg);
     if(isReadyToHandle()){
         processStateMessages();
     }
@@ -44,7 +44,7 @@ void LcmHandler::onMessageGaitPhase(const lcm::ReceiveBuffer *rbuf, const std::s
 void LcmHandler::onMessageGroundSlope(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::ground_slope *msg)
 {
     std::lock_guard<std::mutex> g(handler_lock);
-    ground_slope_queue.push(msg);
+    ground_slope_queue.push(*msg);
     if(isReadyToHandle()){
         processStateMessages();
     }

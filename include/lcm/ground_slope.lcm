@@ -1,0 +1,5 @@
+package send_2;
+
+struct ground_slope {
+    int32_t value[1];
+}

@@ -6,9 +6,9 @@
 #include <mutex>
 #include "SyncQueue.hpp"
 #include <lcm/lcm-cpp.hpp>
-#include "send_2/squat_walk.hpp"
-#include "send_2/gait_phase.hpp"
-#include "send_2/ground_slope.hpp"
+#include "squat_walk.hpp"
+#include "gait_phase.hpp"
+#include "ground_slope.hpp"
 
 #define SQUAT_WALK_DETECT "SQUAT_WALK"
 #define GAIT_PHASE_DETECT "GAIT_PHASE"
