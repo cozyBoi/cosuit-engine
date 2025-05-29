@@ -1,4 +1,5 @@
 #include "LcmHandler.hpp"
+#include "Judgement.hpp"
 
 inline void test(){
     //TODO "remove" this temporary test function
@@ -22,7 +23,8 @@ inline void test(){
 
 int main(int argc, char **argv)
 {
-    LcmHandler handler;
+    Judgement judgement;
+    LcmHandler handler(judgement);
     handler.init();
 
     while (true)

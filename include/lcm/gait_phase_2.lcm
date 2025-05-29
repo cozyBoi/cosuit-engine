@@ -1,0 +1,5 @@
+package send_2;
+
+struct gait_phase_2 {
+    int32_t values[2];
+}

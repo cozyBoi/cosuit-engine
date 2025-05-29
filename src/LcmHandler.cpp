@@ -1,31 +1,23 @@
 #include "LcmHandler.hpp"
+#include "judgement_result.hpp"
 
 void LcmHandler::processStateMessages()
 {
     send_2::squat_walk sw = squat_walk_queue.frontAndPop();
     send_2::gait_phase gp = gait_phase_queue.frontAndPop();
     send_2::ground_slope gs = ground_slope_queue.frontAndPop();
+    send_2::gait_phase_2 gp2 = gait_phase_2_queue.frontAndPop();
+    send_2::ground_angle ga = ground_angle_queue.frontAndPop();
 
-    //TODO add log to track states
-    std::cout << "queue size: sw " << squat_walk_queue.size() << " gp " << gait_phase_queue.size() << " gs " << ground_slope_queue.size() << std::endl;
+    std::cout << "queue size: sw " << squat_walk_queue.size() << " gp " << gait_phase_queue.size() 
+    << " gs " << ground_slope_queue.size() << " gp2 " << gait_phase_2_queue.size() 
+    << " ga " << ground_angle_queue.size() << std::endl;
 
-    if(sw.action[0] == 1){
-        // Squat
-         condition = DEACTIVATE;
-    }
-    else{
-        if(gp.values[1] == 2){
-            // HS시 ACTIVATE
-            condition = ACTIVATE;
-            last_on_time = std::chrono::steady_clock::now();
-            std::cout << "Actuator ACTIVATE" << std::endl;
-        }
-        else if(gp.values[1] == 1){
-            // TO시 DEACTIVATE
-            condition = DEACTIVATE;
-            std::cout << "Actuator DEACTIVATE" << std::endl;
-        }
-    }
+    send_2::judgement_result jr;
+    jr.event[0] = judgement.leg(gp);
+    jr.event[1] = judgement.gaitPhase(gp, gp2);
+    jr.event[2] = judgement.ground(gp, gs);
+    jr.event[3] = judgement.upDown(gp);
 }
 
 void LcmHandler::onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::squat_walk *msg)
@@ -56,6 +48,24 @@ void LcmHandler::onMessageGroundSlope(const lcm::ReceiveBuffer *rbuf, const std:
     }
 }
 
+void LcmHandler::onMessageGaitPhase2(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::gait_phase_2 *msg)
+{
+    std::lock_guard<std::mutex> g(handler_lock);
+    gait_phase_2_queue.push(*msg);
+    if(isReadyToHandle()){
+        processStateMessages();
+    }
+}
+
+void LcmHandler::onMessageGroundAngle(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::ground_angle *msg)
+{
+    std::lock_guard<std::mutex> g(handler_lock);
+    ground_angle_queue.push(*msg);
+    if(isReadyToHandle()){
+        processStateMessages();
+    }
+}
+
 void LcmHandler::init(){
     if (!lc.good())
     {
@@ -66,6 +76,8 @@ void LcmHandler::init(){
     lc.subscribe(SQUAT_WALK_DETECT, &LcmHandler::onMessageSquatWalk, this);
     lc.subscribe(GAIT_PHASE_DETECT, &LcmHandler::onMessageGaitPhase, this);
     lc.subscribe(GROUND_SLOPE_DETECT, &LcmHandler::onMessageGroundSlope, this);
+    lc.subscribe(GAIT_PHASE_DETECT_2, &LcmHandler::onMessageGaitPhase2, this);
+    lc.subscribe(GROUND_ANGLE_DETECT, &LcmHandler::onMessageGroundAngle, this);
 
     isShutdown = false;
 

@@ -1,0 +1,5 @@
+package send_2;
+
+struct ground_angle {
+    int32_t values[2];
+}
