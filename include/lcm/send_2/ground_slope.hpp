@@ -16,6 +16,8 @@ namespace send_2
 class ground_slope
 {
     public:
+        int64_t    timestamp;
+
         /**
          * LCM Type: int32_t[1]
          */
@@ -117,6 +119,9 @@ int ground_slope::_encodeNoHash(void *buf, int offset, int maxlen) const
 {
     int pos = 0, tlen;
 
+    tlen = __int64_t_encode_array(buf, offset + pos, maxlen - pos, &this->timestamp, 1);
+    if(tlen < 0) return tlen; else pos += tlen;
+
     tlen = __int32_t_encode_array(buf, offset + pos, maxlen - pos, &this->value[0], 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
@@ -127,6 +132,9 @@ int ground_slope::_decodeNoHash(const void *buf, int offset, int maxlen)
 {
     int pos = 0, tlen;
 
+    tlen = __int64_t_decode_array(buf, offset + pos, maxlen - pos, &this->timestamp, 1);
+    if(tlen < 0) return tlen; else pos += tlen;
+
     tlen = __int32_t_decode_array(buf, offset + pos, maxlen - pos, &this->value[0], 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
@@ -136,13 +144,14 @@ int ground_slope::_decodeNoHash(const void *buf, int offset, int maxlen)
 int ground_slope::_getEncodedSizeNoHash() const
 {
     int enc_size = 0;
+    enc_size += __int64_t_encoded_array_size(NULL, 1);
     enc_size += __int32_t_encoded_array_size(NULL, 1);
     return enc_size;
 }
 
 uint64_t ground_slope::_computeHash(const __lcm_hash_ptr *)
 {
-    uint64_t hash = 0xf60b6d27674df3f2LL;
+    uint64_t hash = 0xf926ead305592ee2LL;
     return (hash<<1) + ((hash>>63)&1);
 }
 

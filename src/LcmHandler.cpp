@@ -1,5 +1,4 @@
 #include "LcmHandler.hpp"
-#include "judgement_result.hpp"
 
 void LcmHandler::processStateMessages()
 {
@@ -13,11 +12,12 @@ void LcmHandler::processStateMessages()
     << " gs " << ground_slope_queue.size() << " gp2 " << gait_phase_2_queue.size() 
     << " ga " << ground_angle_queue.size() << std::endl;
 
-    send_2::judgement_result jr;
     jr.event[0] = judgement.leg(gp);
     jr.event[1] = judgement.gaitPhase(gp, gp2);
-    jr.event[2] = judgement.ground(gp, gs);
+    jr.event[2] = judgement.ground(ga);
     jr.event[3] = judgement.upDown(gp);
+
+    lc.publish(JUDGEMENT_RESULT, &jr);
 }
 
 void LcmHandler::onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::squat_walk *msg)
@@ -112,5 +112,5 @@ bool LcmHandler::isTimeOut()
 
 bool LcmHandler::isReadyToHandle()
 {
-    return (squat_walk_queue.size() > 0) && (gait_phase_queue.size() > 0) && (ground_slope_queue.size() > 0);
+    return (squat_walk_queue.size() > 0) && (gait_phase_queue.size() > 0) && (ground_slope_queue.size() > 0) && (gait_phase_2_queue.size() > 0) && (ground_angle_queue.size() > 0);
 }

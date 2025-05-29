@@ -1,5 +1,6 @@
 package send_2;
 
 struct gait_phase {
+    int64_t timestamp;
     int32_t values[2];
 }

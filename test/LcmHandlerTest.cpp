@@ -9,9 +9,12 @@
 
 class LcmHandlerTest : public testing::Test {
 protected:
+    Judgement judgement;
+    LcmHandler lcmHandler;
+
+    LcmHandlerTest() : lcmHandler(judgement) {}
     void SetUp() override {
     }
-    LcmHandler lcmHandler;
 };
 
 TEST_F(LcmHandlerTest, HS_STATE_MAKE_ACTIVATE_CONDITION) {

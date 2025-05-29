@@ -25,6 +25,7 @@ include_directories(
 # 소스 파일
 file(GLOB SOURCES
     ${CMAKE_SOURCE_DIR}/src/LcmHandler.cpp
+    ${CMAKE_SOURCE_DIR}/src/Judgement.cpp
 )
 
 # main을 제외한 라이브러리 생성

@@ -16,6 +16,8 @@ namespace send_2
 class gait_phase_2
 {
     public:
+        int64_t    timestamp;
+
         /**
          * LCM Type: int32_t[2]
          */
@@ -117,6 +119,9 @@ int gait_phase_2::_encodeNoHash(void *buf, int offset, int maxlen) const
 {
     int pos = 0, tlen;
 
+    tlen = __int64_t_encode_array(buf, offset + pos, maxlen - pos, &this->timestamp, 1);
+    if(tlen < 0) return tlen; else pos += tlen;
+
     tlen = __int32_t_encode_array(buf, offset + pos, maxlen - pos, &this->values[0], 2);
     if(tlen < 0) return tlen; else pos += tlen;
 
@@ -127,6 +132,9 @@ int gait_phase_2::_decodeNoHash(const void *buf, int offset, int maxlen)
 {
     int pos = 0, tlen;
 
+    tlen = __int64_t_decode_array(buf, offset + pos, maxlen - pos, &this->timestamp, 1);
+    if(tlen < 0) return tlen; else pos += tlen;
+
     tlen = __int32_t_decode_array(buf, offset + pos, maxlen - pos, &this->values[0], 2);
     if(tlen < 0) return tlen; else pos += tlen;
 
@@ -136,13 +144,14 @@ int gait_phase_2::_decodeNoHash(const void *buf, int offset, int maxlen)
 int gait_phase_2::_getEncodedSizeNoHash() const
 {
     int enc_size = 0;
+    enc_size += __int64_t_encoded_array_size(NULL, 1);
     enc_size += __int32_t_encoded_array_size(NULL, 2);
     return enc_size;
 }
 
 uint64_t gait_phase_2::_computeHash(const __lcm_hash_ptr *)
 {
-    uint64_t hash = 0x0c9a3e341013b7a0LL;
+    uint64_t hash = 0xda4216ae1c3359a2LL;
     return (hash<<1) + ((hash>>63)&1);
 }
 

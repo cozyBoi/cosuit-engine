@@ -14,12 +14,14 @@
 #include "gait_phase_2.hpp"
 #include "ground_angle.hpp"
 #include "Judgement.hpp"
+#include "judgement_result.hpp"
 
 #define SQUAT_WALK_DETECT "SQUAT_WALK"
 #define GAIT_PHASE_DETECT "GAIT_PHASE"
 #define GROUND_SLOPE_DETECT "GROUND_SLOPE"
 #define GAIT_PHASE_DETECT_2 "GAIT_PHASE_2"
 #define GROUND_ANGLE_DETECT "GROUND_ANGLE"
+#define JUDGEMENT_RESULT "JUDGEMENT_RESULT"
 
 enum control_condition{
     ERROR,
@@ -30,7 +32,7 @@ enum control_condition{
 class LcmHandler
 {
 public:
-    LcmHandler(Judgement judgement) : timeout_duration_ms(5000), condition(DEACTIVATE), isShutdown(false), judgement(judgement) {}
+    LcmHandler(Judgement& judgement) : timeout_duration_ms(5000), condition(DEACTIVATE), isShutdown(false), judgement(judgement) {}
     void init();
     void deInit();
     control_condition getCondition();
@@ -43,7 +45,8 @@ public:
 
 private:
     lcm::LCM lc;
-    Judgement judgement;
+    Judgement& judgement;
+    send_2::judgement_result jr;
     std::thread polling_thread;
     std::atomic<bool> isShutdown {false};
     const int timeout_duration_ms;
