@@ -8,7 +8,7 @@ int main(int argc, char **argv)
     LcmHandler handler(lc, judgement);
     handler.init();
 
-    while (true)
+    while (handler.isShutdownCheck())
     {
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }

@@ -57,6 +57,10 @@ void LcmHandler::onMessageGaitPhase2(const lcm::ReceiveBuffer *rbuf, const std::
     }
 }
 
+bool LcmHandler::isShutdownCheck(){
+    return isShutdown.load();
+}
+
 void LcmHandler::onMessageGroundAngle(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::ground_angle *msg)
 {
     std::lock_guard<std::mutex> g(handler_lock);

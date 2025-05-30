@@ -29,6 +29,7 @@ public:
     LcmHandler(lcm::LCM& lc, Judgement& judgement) : lc(lc), isShutdown(false), judgement(judgement) {}
     void init();
     void deInit();
+    bool isShutdownCheck();
     void onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::squat_walk *msg);
     void onMessageGaitPhase(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::gait_phase *msg);
     void onMessageGroundSlope(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::ground_slope *msg);
