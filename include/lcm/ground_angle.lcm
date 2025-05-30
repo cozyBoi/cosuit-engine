@@ -2,5 +2,5 @@ package send_2;
 
 struct ground_angle {
     int64_t timestamp;
-    int32_t values[2];
+    int32_t angle;
 }

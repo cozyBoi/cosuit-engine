@@ -18,10 +18,7 @@ class ground_angle
     public:
         int64_t    timestamp;
 
-        /**
-         * LCM Type: int32_t[2]
-         */
-        int32_t    values[2];
+        int32_t    angle;
 
     public:
         /**
@@ -122,7 +119,7 @@ int ground_angle::_encodeNoHash(void *buf, int offset, int maxlen) const
     tlen = __int64_t_encode_array(buf, offset + pos, maxlen - pos, &this->timestamp, 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
-    tlen = __int32_t_encode_array(buf, offset + pos, maxlen - pos, &this->values[0], 2);
+    tlen = __int32_t_encode_array(buf, offset + pos, maxlen - pos, &this->angle, 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
     return pos;
@@ -135,7 +132,7 @@ int ground_angle::_decodeNoHash(const void *buf, int offset, int maxlen)
     tlen = __int64_t_decode_array(buf, offset + pos, maxlen - pos, &this->timestamp, 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
-    tlen = __int32_t_decode_array(buf, offset + pos, maxlen - pos, &this->values[0], 2);
+    tlen = __int32_t_decode_array(buf, offset + pos, maxlen - pos, &this->angle, 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
     return pos;
@@ -145,13 +142,13 @@ int ground_angle::_getEncodedSizeNoHash() const
 {
     int enc_size = 0;
     enc_size += __int64_t_encoded_array_size(NULL, 1);
-    enc_size += __int32_t_encoded_array_size(NULL, 2);
+    enc_size += __int32_t_encoded_array_size(NULL, 1);
     return enc_size;
 }
 
 uint64_t ground_angle::_computeHash(const __lcm_hash_ptr *)
 {
-    uint64_t hash = 0xda4216ae1c3359a2LL;
+    uint64_t hash = 0xd3692edf30d8d304LL;
     return (hash<<1) + ((hash>>63)&1);
 }
 

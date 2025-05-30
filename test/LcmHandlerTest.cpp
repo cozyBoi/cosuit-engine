@@ -2,123 +2,59 @@
 #include <lcm/lcm-cpp.hpp>
 #include <thread>
 #include <chrono>
+#include <mutex>
 #include "LcmHandler.hpp"
 #include "squat_walk.hpp"
 #include "gait_phase.hpp"
 #include "ground_slope.hpp"
+#include "gait_phase_2.hpp"
+#include "ground_angle.hpp"
 
 class LcmHandlerTest : public testing::Test {
 protected:
+    lcm::LCM lc;
     Judgement judgement;
     LcmHandler lcmHandler;
+    std::mutex mtx;
+    std::condition_variable cv;
+    std::atomic<bool> isJudged;
 
-    LcmHandlerTest() : lcmHandler(judgement) {}
+    LcmHandlerTest() : lcmHandler(lc, judgement), isJudged(false) {
+        lcmHandler.init();
+        lc.subscribe(JUDGEMENT_RESULT, &LcmHandlerTest::onMessageJudgement, this);
+    }
+
+    ~LcmHandlerTest(){
+        lcmHandler.deInit();
+    }
+
     void SetUp() override {
+    }
+
+    void onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::judgement_result *msg){ 
+        std::lock_guard<std::mutex> lock(mtx);
+        isJudged = true;
+        cv.notify_one();
     }
 };
 
-TEST_F(LcmHandlerTest, HS_STATE_MAKE_ACTIVATE_CONDITION) {
+TEST_F(LcmHandlerTest, SYNCHRONIZED_DATAS_CHANGE_JUDGEMENT) {
     send_2::squat_walk sw;
     send_2::gait_phase gp;
     send_2::ground_slope gs;
-    sw.action[0] = 0;
-    gp.values[1] = 2;
-    gs.value[0] = 0;
+    send_2::gait_phase_2 gp2;
+    send_2::ground_angle ga;
     
     lcmHandler.onMessageSquatWalk(nullptr, SQUAT_WALK_DETECT, &sw);
     lcmHandler.onMessageGaitPhase(nullptr, GAIT_PHASE_DETECT, &gp);
     lcmHandler.onMessageGroundSlope(nullptr, GROUND_SLOPE_DETECT, &gs);
+    lcmHandler.onMessageGaitPhase2(nullptr, GAIT_PHASE_DETECT_2, &gp2);
+    lcmHandler.onMessageGroundAngle(nullptr, GROUND_ANGLE_DETECT, &ga);
 
-    ASSERT_EQ(lcmHandler.getCondition(), control_condition::ACTIVATE);
-}
-
-TEST_F(LcmHandlerTest, TO_STATE_MAKE_DEACTIVATE_CONDITION) {
-    send_2::squat_walk sw;
-    send_2::gait_phase gp;
-    send_2::ground_slope gs;
-    sw.action[0] = 0;
-    gp.values[1] = 1;
-    gs.value[0] = 0;
-    
-    lcmHandler.onMessageSquatWalk(nullptr, SQUAT_WALK_DETECT, &sw);
-    lcmHandler.onMessageGaitPhase(nullptr, GAIT_PHASE_DETECT, &gp);
-    lcmHandler.onMessageGroundSlope(nullptr, GROUND_SLOPE_DETECT, &gs);
-
-    ASSERT_EQ(lcmHandler.getCondition(), control_condition::DEACTIVATE);
-}
-
-TEST_F(LcmHandlerTest, CONDITION_CHANGED_WITH_SAME_DURATIONS) {
-    send_2::squat_walk sw;
-    send_2::gait_phase gp;
-    send_2::ground_slope gs;
-    sw.action[0] = 0;
-    gp.values[1] = 1;
-    gs.value[0] = 0;
-    
-    std::thread sw_publisher([&](){
-        for(int i = 0; i < 10; i++){
-            lcmHandler.onMessageSquatWalk(nullptr, SQUAT_WALK_DETECT, &sw);
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        }
+    std::unique_lock<std::mutex> lock(mtx);
+    bool success = cv.wait_for(lock, std::chrono::milliseconds(500), [&]() {
+        return isJudged.load();
     });
 
-    std::thread gp_publisher([&](){
-        for(int i = 0; i < 10; i++){
-            lcmHandler.onMessageGaitPhase(nullptr, GAIT_PHASE_DETECT, &gp);
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            gp.values[1] = gp.values[1] == 1 ? 2 : 1;
-        }
-    });
-
-    std::thread gs_publisher([&](){
-        for(int i = 0; i < 10; i++){
-            lcmHandler.onMessageGroundSlope(nullptr, GROUND_SLOPE_DETECT, &gs);
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        }
-    });
-
-    std::this_thread::sleep_for(std::chrono::milliseconds(1100));
-    sw_publisher.join();
-    gp_publisher.join();
-    gs_publisher.join();
-
-    ASSERT_EQ(lcmHandler.getCondition(), control_condition::ACTIVATE);
-}
-
-TEST_F(LcmHandlerTest, CONDITION_CHANGED_WITH_DIFFERENT_DURATIONS) {
-    send_2::squat_walk sw;
-    send_2::gait_phase gp;
-    send_2::ground_slope gs;
-    sw.action[0] = 0;
-    gp.values[1] = 1;
-    gs.value[0] = 0;
-    
-    std::thread sw_publisher([&](){
-        for(int i = 0; i < 10; i++){
-            lcmHandler.onMessageSquatWalk(nullptr, SQUAT_WALK_DETECT, &sw);
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        }
-    });
-
-    std::thread gp_publisher([&](){
-        for(int i = 0; i < 5; i++){
-            lcmHandler.onMessageGaitPhase(nullptr, GAIT_PHASE_DETECT, &gp);
-            std::this_thread::sleep_for(std::chrono::milliseconds(200));
-            gp.values[1] = gp.values[1] == 1 ? 2 : 1;
-        }
-    });
-
-    std::thread gs_publisher([&](){
-        for(int i = 0; i < 5; i++){
-            lcmHandler.onMessageGroundSlope(nullptr, GROUND_SLOPE_DETECT, &gs);
-            std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        }
-    });
-
-    std::this_thread::sleep_for(std::chrono::milliseconds(1100));
-    sw_publisher.join();
-    gp_publisher.join();
-    gs_publisher.join();
-
-    ASSERT_EQ(lcmHandler.getCondition(), control_condition::DEACTIVATE);
+    ASSERT_TRUE(isJudged);
 }

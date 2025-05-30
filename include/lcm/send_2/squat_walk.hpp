@@ -16,10 +16,7 @@ namespace send_2
 class squat_walk
 {
     public:
-        /**
-         * LCM Type: int32_t[1]
-         */
-        int32_t    action[1];
+        int32_t    isSquat;
 
     public:
         /**
@@ -117,7 +114,7 @@ int squat_walk::_encodeNoHash(void *buf, int offset, int maxlen) const
 {
     int pos = 0, tlen;
 
-    tlen = __int32_t_encode_array(buf, offset + pos, maxlen - pos, &this->action[0], 1);
+    tlen = __int32_t_encode_array(buf, offset + pos, maxlen - pos, &this->isSquat, 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
     return pos;
@@ -127,7 +124,7 @@ int squat_walk::_decodeNoHash(const void *buf, int offset, int maxlen)
 {
     int pos = 0, tlen;
 
-    tlen = __int32_t_decode_array(buf, offset + pos, maxlen - pos, &this->action[0], 1);
+    tlen = __int32_t_decode_array(buf, offset + pos, maxlen - pos, &this->isSquat, 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
     return pos;
@@ -142,7 +139,7 @@ int squat_walk::_getEncodedSizeNoHash() const
 
 uint64_t squat_walk::_computeHash(const __lcm_hash_ptr *)
 {
-    uint64_t hash = 0x1cb2523e101363a7LL;
+    uint64_t hash = 0x3c551ba18b433c2cLL;
     return (hash<<1) + ((hash>>63)&1);
 }
 

@@ -15,7 +15,7 @@ void LcmHandler::processStateMessages()
     jr.event[0] = judgement.leg(gp);
     jr.event[1] = judgement.gaitPhase(gp, gp2);
     jr.event[2] = judgement.ground(ga);
-    jr.event[3] = judgement.upDown(gp);
+    jr.event[3] = judgement.upDown(gp, gs);
 
     lc.publish(JUDGEMENT_RESULT, &jr);
 }
@@ -83,7 +83,7 @@ void LcmHandler::init(){
 
     polling_thread = std::thread([this](){
         while (!isShutdown) {
-            lc.handle();
+            lc.handleTimeout(100);
         }
     });
 }
@@ -91,23 +91,6 @@ void LcmHandler::init(){
 void LcmHandler::deInit(){
     isShutdown = true;
     polling_thread.join();
-}
-
-void LcmHandler::checkTimeout()
-{
-    if (condition == ACTIVATE && isTimeOut()){
-        std::cout << "Timeout reached. Switching to off state." << std::endl;
-        condition = DEACTIVATE;
-    }
-}
-
-control_condition LcmHandler::getCondition(){
-    return condition;
-}
-
-bool LcmHandler::isTimeOut()
-{
-    return std::chrono::steady_clock::now() - last_on_time > std::chrono::milliseconds(timeout_duration_ms);
 }
 
 bool LcmHandler::isReadyToHandle()

@@ -3,13 +3,13 @@
 
 int main(int argc, char **argv)
 {
+    lcm::LCM lc;
     Judgement judgement;
-    LcmHandler handler(judgement);
+    LcmHandler handler(lc, judgement);
     handler.init();
 
     while (true)
     {
-        handler.checkTimeout();
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
 

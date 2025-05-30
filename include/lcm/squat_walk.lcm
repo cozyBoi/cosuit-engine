@@ -1,5 +1,5 @@
 package send_2;
 
 struct squat_walk {
-    int32_t action[1];
+    int32_t isSquat;
 }
