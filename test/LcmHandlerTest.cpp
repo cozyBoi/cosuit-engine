@@ -58,3 +58,75 @@ TEST_F(LcmHandlerTest, SYNCHRONIZED_DATAS_CHANGE_JUDGEMENT) {
 
     ASSERT_TRUE(isJudged);
 }
+
+TEST_F(LcmHandlerTest, DIFFRENT_SPEED_DATAS_CHANGE_JUDGEMENT) {
+    send_2::squat_walk sw;
+    send_2::gait_phase gp;
+    send_2::ground_slope gs;
+    send_2::gait_phase_2 gp2;
+    send_2::ground_angle ga;
+    
+    lcmHandler.onMessageSquatWalk(nullptr, SQUAT_WALK_DETECT, &sw);
+    lcmHandler.onMessageSquatWalk(nullptr, SQUAT_WALK_DETECT, &sw);
+
+    lcmHandler.onMessageGaitPhase(nullptr, GAIT_PHASE_DETECT, &gp);
+    lcmHandler.onMessageGaitPhase(nullptr, GAIT_PHASE_DETECT, &gp);
+    lcmHandler.onMessageGaitPhase(nullptr, GAIT_PHASE_DETECT, &gp);
+
+    lcmHandler.onMessageGroundSlope(nullptr, GROUND_SLOPE_DETECT, &gs);
+    lcmHandler.onMessageGroundSlope(nullptr, GROUND_SLOPE_DETECT, &gs);
+    lcmHandler.onMessageGroundSlope(nullptr, GROUND_SLOPE_DETECT, &gs);
+    lcmHandler.onMessageGroundSlope(nullptr, GROUND_SLOPE_DETECT, &gs);
+
+    lcmHandler.onMessageGaitPhase2(nullptr, GAIT_PHASE_DETECT_2, &gp2);
+    lcmHandler.onMessageGaitPhase2(nullptr, GAIT_PHASE_DETECT_2, &gp2);
+
+    lcmHandler.onMessageGroundAngle(nullptr, GROUND_ANGLE_DETECT, &ga);
+
+    std::unique_lock<std::mutex> lock(mtx);
+    bool success = cv.wait_for(lock, std::chrono::milliseconds(500), [&]() {
+        return isJudged.load();
+    });
+
+    ASSERT_TRUE(isJudged);
+}
+
+TEST_F(LcmHandlerTest, LACK_OF_DATAS_CANNOT_CHANGE_JUDGEMENT) {
+    send_2::squat_walk sw;
+    send_2::gait_phase gp;
+    send_2::ground_slope gs;
+    
+    lcmHandler.onMessageSquatWalk(nullptr, SQUAT_WALK_DETECT, &sw);
+    lcmHandler.onMessageGaitPhase(nullptr, GAIT_PHASE_DETECT, &gp);
+    lcmHandler.onMessageGroundSlope(nullptr, GROUND_SLOPE_DETECT, &gs);
+
+    std::unique_lock<std::mutex> lock(mtx);
+    bool success = cv.wait_for(lock, std::chrono::milliseconds(500), [&]() {
+        return isJudged.load();
+    });
+
+    ASSERT_FALSE(success);
+}
+
+TEST_F(LcmHandlerTest, THREAD_SAFETY_UNDER_CONCURRENT_MESSAGES) {
+    send_2::squat_walk sw;
+    send_2::gait_phase gp;
+    send_2::ground_slope gs;
+    send_2::gait_phase_2 gp2;
+    send_2::ground_angle ga;
+
+    std::thread t1([&] { lcmHandler.onMessageSquatWalk(nullptr, SQUAT_WALK_DETECT, &sw); });
+    std::thread t2([&] { lcmHandler.onMessageGaitPhase(nullptr, GAIT_PHASE_DETECT, &gp); });
+    std::thread t3([&] { lcmHandler.onMessageGroundSlope(nullptr, GROUND_SLOPE_DETECT, &gs); });
+    std::thread t4([&] { lcmHandler.onMessageGaitPhase2(nullptr, GAIT_PHASE_DETECT_2, &gp2); });
+    std::thread t5([&] { lcmHandler.onMessageGroundAngle(nullptr, GROUND_ANGLE_DETECT, &ga); });
+
+    t1.join(); t2.join(); t3.join(); t4.join(); t5.join();
+
+    std::unique_lock<std::mutex> lock(mtx);
+    bool success = cv.wait_for(lock, std::chrono::milliseconds(500), [&]() {
+        return isJudged.load();
+    });
+
+    ASSERT_TRUE(success);
+}
