@@ -1,0 +1,9 @@
+package send_2;
+
+struct gait_phase {
+    int64_t timestamp;
+    int32_t isGround;
+    int32_t isHS;
+    int32_t isLeftFoot;
+    int32_t isUp;
+}
