@@ -2,6 +2,6 @@ package send_5;
 
 struct ground_slope {
     int64_t timestamp;
-    int32_t isGroud;
+    int32_t isGround;
     int32_t isUp;
 }

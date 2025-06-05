@@ -70,3 +70,12 @@ target_link_libraries(LcmHandlerTest
 
 include(GoogleTest)
 gtest_discover_tests(LcmHandlerTest)
+
+# integration test
+add_executable(ruleBasedModule integrationTest/ruleBasedModule.cpp)
+target_include_directories(ruleBasedModule PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(ruleBasedModule lcm)
+
+add_executable(motorActivator integrationTest/motorActivator.cpp)
+target_include_directories(motorActivator PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(motorActivator lcm)

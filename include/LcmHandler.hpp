@@ -28,7 +28,7 @@ class LcmHandler
 {
 public:
     LcmHandler(lcm::LCM& lc, Judgement& judgement) : lc(lc), isShutdown(false), judgement(judgement) {}
-    void init();
+    bool init();
     void deInit();
     bool isShutdownCheck();
     void onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::squat_walk *msg);

@@ -18,7 +18,7 @@ class ground_slope
     public:
         int64_t    timestamp;
 
-        int32_t    isGroud;
+        int32_t    isGround;
 
         int32_t    isUp;
 
@@ -121,7 +121,7 @@ int ground_slope::_encodeNoHash(void *buf, int offset, int maxlen) const
     tlen = __int64_t_encode_array(buf, offset + pos, maxlen - pos, &this->timestamp, 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
-    tlen = __int32_t_encode_array(buf, offset + pos, maxlen - pos, &this->isGroud, 1);
+    tlen = __int32_t_encode_array(buf, offset + pos, maxlen - pos, &this->isGround, 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
     tlen = __int32_t_encode_array(buf, offset + pos, maxlen - pos, &this->isUp, 1);
@@ -137,7 +137,7 @@ int ground_slope::_decodeNoHash(const void *buf, int offset, int maxlen)
     tlen = __int64_t_decode_array(buf, offset + pos, maxlen - pos, &this->timestamp, 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
-    tlen = __int32_t_decode_array(buf, offset + pos, maxlen - pos, &this->isGroud, 1);
+    tlen = __int32_t_decode_array(buf, offset + pos, maxlen - pos, &this->isGround, 1);
     if(tlen < 0) return tlen; else pos += tlen;
 
     tlen = __int32_t_decode_array(buf, offset + pos, maxlen - pos, &this->isUp, 1);
@@ -157,7 +157,7 @@ int ground_slope::_getEncodedSizeNoHash() const
 
 uint64_t ground_slope::_computeHash(const __lcm_hash_ptr *)
 {
-    uint64_t hash = 0x48876206a32e5407LL;
+    uint64_t hash = 0x1ba707ca015965d9LL;
     return (hash<<1) + ((hash>>63)&1);
 }
 

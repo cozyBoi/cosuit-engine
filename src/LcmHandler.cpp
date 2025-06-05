@@ -70,11 +70,11 @@ void LcmHandler::onMessageGroundAngle(const lcm::ReceiveBuffer *rbuf, const std:
     }
 }
 
-void LcmHandler::init(){
+bool LcmHandler::init(){
     if (!lc.good())
     {
         std::cerr << "[ERROR] LCM initialization failed!" << std::endl;
-        return;
+        return false;
     }
 
     lc.subscribe(SQUAT_WALK_DETECT, &LcmHandler::onMessageSquatWalk, this);
@@ -90,6 +90,8 @@ void LcmHandler::init(){
             lc.handleTimeout(100);
         }
     });
+
+    return true;
 }
 
 void LcmHandler::deInit(){
