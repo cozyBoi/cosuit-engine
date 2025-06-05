@@ -19,7 +19,12 @@ include(${LCM_USE_FILE})
 # include 경로 설정
 include_directories(
     ${CMAKE_SOURCE_DIR}/include/
+    ${CMAKE_SOURCE_DIR}/include/lcm/shap_1
     ${CMAKE_SOURCE_DIR}/include/lcm/send_2
+    ${CMAKE_SOURCE_DIR}/include/lcm/send_3
+    ${CMAKE_SOURCE_DIR}/include/lcm/send_4
+    ${CMAKE_SOURCE_DIR}/include/lcm/send_5
+    ${CMAKE_SOURCE_DIR}/include/lcm/send_6
 )
 
 # 소스 파일

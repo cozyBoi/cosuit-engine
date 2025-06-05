@@ -1,14 +1,14 @@
 #include "Judgement.hpp"
 
-int Judgement::leg(send_2::gait_phase gp){
+int Judgement::leg(send_4::gait_phase gp){
     return gp.isLeftFoot;
 }
 
-int Judgement::gaitPhase(send_2::gait_phase gp, send_2::gait_phase_2 gp2){
+int Judgement::gaitPhase(send_4::gait_phase gp, send_3::gait_phase_2 gp2){
     return gp.isHS == 1 ? 1 : 2;
 }
 
-int Judgement::ground(send_2::ground_angle ga){
+int Judgement::ground(shap_1::ground_angle ga){
     if(ga.angle > STAIR_UP_MIN){
         return 4;
     }
@@ -27,7 +27,7 @@ int Judgement::ground(send_2::ground_angle ga){
     return 0;
 }
 
-int Judgement::upDown(send_2::gait_phase gp, send_2::ground_slope gs){
+int Judgement::upDown(send_4::gait_phase gp, send_5::ground_slope gs){
     if(gp.timestamp >= gs.timestamp){
         return gp.isUp;
     }
