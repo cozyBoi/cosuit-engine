@@ -4,6 +4,7 @@
 #include <chrono>
 #include <mutex>
 #include "LcmHandler.hpp"
+#include "Logger.hpp"
 #include "squat_walk.hpp"
 #include "gait_phase.hpp"
 #include "ground_slope.hpp"
@@ -15,11 +16,12 @@ protected:
     lcm::LCM lc;
     Judgement judgement;
     LcmHandler lcmHandler;
+    Logger logger;
     std::mutex mtx;
     std::condition_variable cv;
     std::atomic<bool> isJudged;
 
-    LcmHandlerTest() : lcmHandler(lc, judgement), isJudged(false) {
+    LcmHandlerTest() : lcmHandler(lc, judgement, logger), isJudged(false) {
         lcmHandler.init();
         lc.subscribe(JUDGEMENT_RESULT, &LcmHandlerTest::onMessageJudgement, this);
     }

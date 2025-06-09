@@ -1,11 +1,13 @@
 #include "LcmHandler.hpp"
 #include "Judgement.hpp"
+#include "Logger.hpp"
 
 int main(int argc, char **argv)
 {
     lcm::LCM lc;
     Judgement judgement;
-    LcmHandler handler(lc, judgement);
+    Logger logger;
+    LcmHandler handler(lc, judgement, logger);
     if(handler.init()){
         std::cout << "lcm handler init success!\n";
     }

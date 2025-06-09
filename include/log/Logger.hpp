@@ -1,5 +1,6 @@
 #pragma once
 #include "EngineErrorCode.hpp"
+#include "LogDTO.hpp"
 #include <string>
 #include <vector>
 #include <unordered_map>
@@ -9,6 +10,7 @@
 class Logger {
 public:
     void err(ENGINE_ERROR::ErrorCode code);
+    void log(JudgementLogDTO& judgementLogDTO);
 private:
     const std::unordered_map<ENGINE_ERROR::ErrorCode, std::string> errorTable_ = {
         { ENGINE_ERROR::ErrorCode::CAN_DRIVER_INIT_FAIL,                             "CAN 통신 초기화에 실패했습니다." },

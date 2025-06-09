@@ -15,6 +15,7 @@
 #include "ground_angle.hpp"
 #include "Judgement.hpp"
 #include "judgement_result.hpp"
+#include "Logger.hpp"
 
 #define SQUAT_WALK_DETECT "SQUAT_WALK"
 #define GAIT_PHASE_DETECT "GAIT_PHASE"
@@ -27,7 +28,7 @@
 class LcmHandler
 {
 public:
-    LcmHandler(lcm::LCM& lc, Judgement& judgement) : lc(lc), isShutdown(false), judgement(judgement) {}
+    LcmHandler(lcm::LCM& lc, Judgement& judgement, Logger& logger) : lc(lc), isShutdown(false), judgement(judgement), logger(logger) {}
     bool init();
     void deInit();
     bool isShutdownCheck();
@@ -40,6 +41,7 @@ public:
 private:
     lcm::LCM& lc;
     Judgement& judgement;
+    Logger& logger;
     send_6::judgement_result jr;
     std::thread polling_thread;
     std::atomic<bool> isShutdown {false};
