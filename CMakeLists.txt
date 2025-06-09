@@ -25,6 +25,7 @@ include_directories(
     ${CMAKE_SOURCE_DIR}/include/lcm/send_4
     ${CMAKE_SOURCE_DIR}/include/lcm/send_5
     ${CMAKE_SOURCE_DIR}/include/lcm/send_6
+    ${CMAKE_SOURCE_DIR}/include/errorCode
 )
 
 # 소스 파일
