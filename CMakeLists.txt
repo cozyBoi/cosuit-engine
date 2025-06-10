@@ -27,13 +27,17 @@ include_directories(
     ${CMAKE_SOURCE_DIR}/include/lcm/send_6
     ${CMAKE_SOURCE_DIR}/include/errorCode
     ${CMAKE_SOURCE_DIR}/include/log
+    ${CMAKE_SOURCE_DIR}/include/module
+    ${CMAKE_SOURCE_DIR}/include/util
+    ${CMAKE_SOURCE_DIR}/include/driver
 )
 
 # 소스 파일
 file(GLOB SOURCES
-    ${CMAKE_SOURCE_DIR}/src/LcmHandler.cpp
-    ${CMAKE_SOURCE_DIR}/src/Judgement.cpp
+    ${CMAKE_SOURCE_DIR}/src/module/*.cpp
+    ${CMAKE_SOURCE_DIR}/src/driver/*.cpp
     ${CMAKE_SOURCE_DIR}/src/log/*.cpp
+    ${CMAKE_SOURCE_DIR}/src/EventHandler.cpp
 )
 
 # main을 제외한 라이브러리 생성

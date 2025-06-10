@@ -28,10 +28,10 @@
 class LcmHandler
 {
 public:
-    LcmHandler(lcm::LCM& lc, Judgement& judgement, Logger& logger) : lc(lc), isShutdown(false), judgement(judgement), logger(logger) {}
-    bool init();
+    LcmHandler(lcm::LCM& lc, Judgement& judgement, Logger& logger) : lc(lc), judgement(judgement), logger(logger) {}
+    int init();
     void deInit();
-    bool isShutdownCheck();
+    void handle();
     void onMessageSquatWalk(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_2::squat_walk *msg);
     void onMessageGaitPhase(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_4::gait_phase *msg);
     void onMessageGroundSlope(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const send_5::ground_slope *msg);
@@ -43,8 +43,6 @@ private:
     Judgement& judgement;
     Logger& logger;
     send_6::judgement_result jr;
-    std::thread polling_thread;
-    std::atomic<bool> isShutdown {false};
     std::mutex handler_lock;
 
     SyncQueue<send_2::squat_walk> squat_walk_queue;

@@ -1,21 +1,30 @@
+#include "CanDriver.hpp"
 #include "LcmHandler.hpp"
+#include "EventHandler.hpp"
 #include "Judgement.hpp"
 #include "Logger.hpp"
+
+#define CAN_CH_START 0
 
 int main(int argc, char **argv)
 {
     lcm::LCM lc;
     Judgement judgement;
     Logger logger;
-    LcmHandler handler(lc, judgement, logger);
-    if(handler.init()){
-        std::cout << "lcm handler init success!\n";
-    }
+    CanDriver canDriver(CAN_CH_START);
+    LcmHandler lcmHandler(lc, judgement, logger);
 
-    while(1);
-    std::this_thread::sleep_for(std::chrono::milliseconds(10000));
+    int lcmFd = lcmHandler.init();
+    int canFd0 = canDriver.init(), canFd1 = canDriver.init();
 
-    handler.deInit();
+    EventHandler eventHandler(lcmHandler, canDriver, lcmFd);
+    eventHandler.registerCan(canFd0);
+    eventHandler.registerCan(canFd1);
+
+    eventHandler.run();
+
+    lcmHandler.deInit();
+    canDriver.deinit();
 
     return 0;
 }

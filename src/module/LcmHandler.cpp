@@ -61,10 +61,6 @@ void LcmHandler::onMessageGaitPhase2(const lcm::ReceiveBuffer *rbuf, const std::
     }
 }
 
-bool LcmHandler::isShutdownCheck(){
-    return isShutdown.load();
-}
-
 void LcmHandler::onMessageGroundAngle(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const shap_1::ground_angle  *msg)
 {
     std::lock_guard<std::mutex> g(handler_lock);
@@ -74,7 +70,7 @@ void LcmHandler::onMessageGroundAngle(const lcm::ReceiveBuffer *rbuf, const std:
     }
 }
 
-bool LcmHandler::init(){
+int LcmHandler::init(){
     if (!lc.good())
     {
         std::cerr << "[ERROR] LCM initialization failed!" << std::endl;
@@ -87,23 +83,21 @@ bool LcmHandler::init(){
     lc.subscribe(GAIT_PHASE_DETECT_2, &LcmHandler::onMessageGaitPhase2, this);
     lc.subscribe(GROUND_ANGLE_DETECT, &LcmHandler::onMessageGroundAngle, this);
 
-    isShutdown = false;
+    int lcmFd = lc.getFileno();
+    if(lcmFd == -1){
+        return -1;
+    }
 
-    polling_thread = std::thread([this](){
-        while (!isShutdown) {
-            lc.handleTimeout(100);
-        }
-    });
-
-    return true;
+    return lcmFd;
 }
 
-void LcmHandler::deInit(){
-    isShutdown = true;
-    polling_thread.join();
-}
+void LcmHandler::deInit(){}
 
 bool LcmHandler::isReadyToHandle()
 {
     return (squat_walk_queue.size() > 0) && (gait_phase_queue.size() > 0) && (ground_slope_queue.size() > 0) && (gait_phase_2_queue.size() > 0) && (ground_angle_queue.size() > 0);
+}
+
+void LcmHandler::handle(){
+    lc.handle();
 }
