@@ -12,8 +12,8 @@
 
 class Judgement{
 public:
-    int leg(send_2::gait_phase gp);
-    int gaitPhase(send_2::gait_phase gp, send_2::gait_phase_2 gp2);
-    int ground(send_2::ground_angle ga);
-    int upDown(send_2::gait_phase gp, send_2::ground_slope gs);
+    int leg(send_4::gait_phase gp);
+    int gaitPhase(send_4::gait_phase gp, send_3::gait_phase_2 gp2);
+    int ground(shap_1::ground_angle ga);
+    int upDown(send_4::gait_phase gp, send_5::ground_slope gs);
 };

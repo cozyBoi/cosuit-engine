@@ -19,13 +19,25 @@ include(${LCM_USE_FILE})
 # include 경로 설정
 include_directories(
     ${CMAKE_SOURCE_DIR}/include/
+    ${CMAKE_SOURCE_DIR}/include/lcm/shap_1
     ${CMAKE_SOURCE_DIR}/include/lcm/send_2
+    ${CMAKE_SOURCE_DIR}/include/lcm/send_3
+    ${CMAKE_SOURCE_DIR}/include/lcm/send_4
+    ${CMAKE_SOURCE_DIR}/include/lcm/send_5
+    ${CMAKE_SOURCE_DIR}/include/lcm/send_6
+    ${CMAKE_SOURCE_DIR}/include/errorCode
+    ${CMAKE_SOURCE_DIR}/include/log
+    ${CMAKE_SOURCE_DIR}/include/module
+    ${CMAKE_SOURCE_DIR}/include/util
+    ${CMAKE_SOURCE_DIR}/include/driver
 )
 
 # 소스 파일
 file(GLOB SOURCES
-    ${CMAKE_SOURCE_DIR}/src/LcmHandler.cpp
-    ${CMAKE_SOURCE_DIR}/src/Judgement.cpp
+    ${CMAKE_SOURCE_DIR}/src/module/*.cpp
+    ${CMAKE_SOURCE_DIR}/src/driver/*.cpp
+    ${CMAKE_SOURCE_DIR}/src/log/*.cpp
+    ${CMAKE_SOURCE_DIR}/src/EventHandler.cpp
 )
 
 # main을 제외한 라이브러리 생성
@@ -65,3 +77,12 @@ target_link_libraries(LcmHandlerTest
 
 include(GoogleTest)
 gtest_discover_tests(LcmHandlerTest)
+
+# integration test
+add_executable(ruleBasedModule integrationTest/ruleBasedModule.cpp)
+target_include_directories(ruleBasedModule PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(ruleBasedModule lcm)
+
+add_executable(motorActivator integrationTest/motorActivator.cpp)
+target_include_directories(motorActivator PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(motorActivator lcm)

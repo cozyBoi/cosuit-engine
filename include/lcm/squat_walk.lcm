@@ -1,5 +1,6 @@
 package send_2;
 
 struct squat_walk {
+    int64_t timestamp;
     int32_t isSquat;
 }
