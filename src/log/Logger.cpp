@@ -15,3 +15,7 @@ void Logger::log(JudgementLogDTO& judgementLogDTO){
     << "slopeType: " << judgementLogDTO.slopeType << "\n"
     << "direction: " << judgementLogDTO.direction << "\n";
 }
+
+void Logger::log(const char* msg){
+    std::cout << "[LOG]: "  << msg << "\n";
+}

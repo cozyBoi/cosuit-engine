@@ -11,6 +11,7 @@ class Logger {
 public:
     void err(ENGINE_ERROR::ErrorCode code);
     void log(JudgementLogDTO& judgementLogDTO);
+    void log(const char* msg);
 private:
     const std::unordered_map<ENGINE_ERROR::ErrorCode, std::string> errorTable_ = {
         { ENGINE_ERROR::ErrorCode::CAN_DRIVER_INIT_FAIL,                             "CAN 통신 초기화에 실패했습니다." },

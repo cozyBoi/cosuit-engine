@@ -5,7 +5,7 @@
 #include <unistd.h>
 
 int CanDriver::init(){
-    return init(std::to_string(channelNumber_++));
+    return init(std::string(CAN_PREFIX) + std::to_string(channelNumber_++));
 }
 
 int CanDriver::init(std::string iface){
@@ -16,6 +16,7 @@ int CanDriver::init(std::string iface){
 
     sockFd = socket(PF_CAN, SOCK_RAW, CAN_RAW);
     if(sockFd == -1){
+        logger_.log("can't get CAN fd");
         return -1;
     }
 
@@ -23,6 +24,7 @@ int CanDriver::init(std::string iface){
     std::strncpy(ifr.ifr_name, iface.c_str(), iface.size());
 
     if(ioctl(sockFd, SIOCGIFINDEX, &ifr) < 0){
+        logger_.log("can't ioctl");
         return -1;
     }
 
@@ -30,6 +32,7 @@ int CanDriver::init(std::string iface){
     canAddr_.can_ifindex = ifr.ifr_ifindex;
 
     if(bind(sockFd, reinterpret_cast<struct sockaddr*>(&canAddr_), sizeof(canAddr_)) < 0){
+        logger_.log("can't bind CAN");
         return -1;
     }
 
