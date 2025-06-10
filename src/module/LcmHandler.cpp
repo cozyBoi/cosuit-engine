@@ -19,7 +19,7 @@ void LcmHandler::processStateMessages()
     jr.event[3] = judgement.upDown(gp, gs);
 
     lc.publish(JUDGEMENT_RESULT, &jr);
-
+    
     JudgementLogDTO logDTO = JudgementLogDTO::from(jr);
     logger.log(logDTO);
 }

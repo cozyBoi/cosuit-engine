@@ -20,13 +20,25 @@ protected:
     std::mutex mtx;
     std::condition_variable cv;
     std::atomic<bool> isJudged;
+    std::thread pollingThread;
 
     LcmHandlerTest() : lcmHandler(lc, judgement, logger), isJudged(false) {
         lcmHandler.init();
         lc.subscribe(JUDGEMENT_RESULT, &LcmHandlerTest::onMessageJudgement, this);
+
+        pollingThread = std::thread([&]() {
+            auto start = std::chrono::steady_clock::now();
+            while (!isJudged.load()) {
+                lc.handleTimeout(10);
+                if (std::chrono::steady_clock::now() - start > std::chrono::seconds(1)) {
+                   break;
+                }
+            }
+        });
     }
 
     ~LcmHandlerTest(){
+        pollingThread.join();
         lcmHandler.deInit();
     }
 
