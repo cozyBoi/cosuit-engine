@@ -1,19 +1,27 @@
+#include <vector>
 #include "CanDriver.hpp"
 #include "LcmHandler.hpp"
 #include "EventHandler.hpp"
 #include "Judgement.hpp"
 #include "Logger.hpp"
-
-#define CAN_CH_START 0
+#include "MotorDriver.hpp"
+#include "MotorType.hpp"
 
 // 각 초기화 코드와 생성자에 log 붙여서 어디가 안되는지 확인
 int main(int argc, char **argv)
 {
+    std::vector<int> sensor_ids;
+    sensor_ids.push_back(0, 1);
+    std::vector<int> motor_ids;
+    motor_ids.push_back(2, 3);
+
     lcm::LCM lc;
     Judgement judgement;
     Logger logger;
-    CanDriver canDriver(CAN_CH_START, logger);
+    CanDriver canDriver(logger);
+    MotorDriver motorDriver(std::move(motor_ids), canDriver, MotorType::AK80_8);
     LcmHandler lcmHandler(lc, judgement, logger);
+    EventHandler eventHandler(lcmHandler, canDriver, lcmFd);
 
     int lcmFd = lcmHandler.init();
     if(lcmFd == -1){
@@ -21,16 +29,22 @@ int main(int argc, char **argv)
         return 0;
     }
 
-    int canFd0 = canDriver.init(), canFd1 = canDriver.init();
-    if(canFd0 == -1 || canFd1 == -1){
-        logger.log("can init fail");
-        return 0;
+    std::vector<int> sensor_fds;
+    for(auto& id : sensor_ids){
+        sensor_fds.push_back(canDriver.init(id));
     }
 
-    EventHandler eventHandler(lcmHandler, canDriver, lcmFd);
+    std::vector<int> motor_fds;
+    for(auto& id : motor_ids){
+        motor_fds.push_back(canDriver.init(id));
+    }
+
+    motorDriver.init(motor_fds);
     eventHandler.init();
-    eventHandler.registerCan(canFd0);
-    eventHandler.registerCan(canFd1);
+
+    for(auto& fd : eventHandler){
+        eventHandler.registerCan(fd);
+    }
 
     eventHandler.run();
 

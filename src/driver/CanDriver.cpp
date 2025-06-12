@@ -4,8 +4,8 @@
 #include <net/if.h>
 #include <unistd.h>
 
-int CanDriver::init(){
-    return init(std::string(CAN_PREFIX) + std::to_string(channelNumber_++));
+int CanDriver::init(int channelNumber){
+    return init(std::string(CAN_PREFIX) + std::to_string(channelNumber));
 }
 
 int CanDriver::init(std::string iface){
@@ -50,11 +50,21 @@ void CanDriver::deinit(){
     }
 }
 
-
-int CanDriver::read(int fd, unsigned char *data){
-    int size = ::read(fd, &receivedFrame_, sizeof(receivedFrame_));
+bool CanDriver::receiveCANFrame(int fd, unsigned char *canMsg){
+    int size = read(fd, &receivedFrame_, sizeof(receivedFrame_));
     if(size > 0){
-        std:memcpy(data, &receivedFrame_, sizeof(receivedFrame_));
+        std:memcpy(canMsg, &receivedFrame_, sizeof(receivedFrame_));
     }
-    return size;
+    return size > 0;
+}
+
+bool CanDriver::sendCANFrame(int canId, int fd, const unsigned char* canMsg){
+    struct can_frame frame;
+    frame.can_id = canId;
+    frame.can_dlc = 8;
+    memcpy(frame.data, canMsg, 8);
+
+    int size = write(sockFds_[canId], &frame, sizeof(struct can_frame));
+
+    return size == sizeof(struct can_frame);
 }
