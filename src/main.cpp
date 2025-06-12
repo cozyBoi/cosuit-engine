@@ -11,9 +11,10 @@
 int main(int argc, char **argv)
 {
     std::vector<int> sensor_ids;
-    sensor_ids.push_back(0, 1);
+    sensor_ids.insert(sensor_ids.end(), {0, 1});
+
     std::vector<int> motor_ids;
-    motor_ids.push_back(2, 3);
+    motor_ids.insert(motor_ids.end(), {2, 3});
 
     lcm::LCM lc;
     Judgement judgement;
@@ -21,13 +22,14 @@ int main(int argc, char **argv)
     CanDriver canDriver(logger);
     MotorDriver motorDriver(std::move(motor_ids), canDriver, MotorType::AK80_8);
     LcmHandler lcmHandler(lc, judgement, logger);
-    EventHandler eventHandler(lcmHandler, canDriver, lcmFd);
 
     int lcmFd = lcmHandler.init();
     if(lcmFd == -1){
         logger.log("lcm init fail");
         return 0;
     }
+
+    EventHandler eventHandler(lcmHandler, canDriver, lcmFd);
 
     std::vector<int> sensor_fds;
     for(auto& id : sensor_ids){
@@ -42,7 +44,7 @@ int main(int argc, char **argv)
     motorDriver.init(motor_fds);
     eventHandler.init();
 
-    for(auto& fd : eventHandler){
+    for(auto& fd : sensor_fds){
         eventHandler.registerCan(fd);
     }
 

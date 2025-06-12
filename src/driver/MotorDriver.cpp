@@ -30,8 +30,10 @@ bool MotorDriver::init(const std::vector<int>& motor_fds){
     }
 
     for(int i = 0; i < motor_fds.size(); i++){
-        motor_id_to_fd_.insert(motor_ids_[i], motor_fds[i]);
+        motor_id_to_fd_[motor_ids_[i]] = motor_fds[i];
     }
+
+    return true;
 }
 
 void MotorDriver::deInit(){

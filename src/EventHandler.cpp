@@ -7,9 +7,8 @@ void EventHandler::run(){
             int fd = events_[i].data.fd;
             if (fd == lcmFd_) {
                 lcmHandler_.handle();
-            }
             } else if (canFds_.find(fd) != canFds_.end()) {
-                canDriver_.read(fd, data_);
+                canDriver_.receiveCANFrame(fd, data_);
             }
         }
     }
