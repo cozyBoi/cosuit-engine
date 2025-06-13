@@ -1,10 +1,9 @@
 #include <vector>
 #include "CanDriver.hpp"
-#include "LcmHandler.hpp"
-#include "EventHandler.hpp"
-#include "Judgement.hpp"
+#include "LcmDriver.hpp"
+#include "SensorHandler.hpp"
 #include "Logger.hpp"
-#include "MotorDriver.hpp"
+#include "MotorHandler.hpp"
 #include "MotorType.hpp"
 
 // 각 초기화 코드와 생성자에 log 붙여서 어디가 안되는지 확인
@@ -17,7 +16,6 @@ int main(int argc, char **argv)
     motor_ids.insert(motor_ids.end(), {2, 3});
 
     lcm::LCM lc;
-    Judgement judgement;
     Logger logger;
     CanDriver canDriver(logger);
     MotorDriver motorDriver(std::move(motor_ids), canDriver, logger, MotorType::AK80_8);
