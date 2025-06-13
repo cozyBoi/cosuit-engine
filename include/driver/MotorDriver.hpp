@@ -11,6 +11,7 @@
 
 #include "MotorType.hpp"
 #include "CanDriver.hpp"
+#include "Logger.hpp"
 
 enum MOTOR_MSG_TYPE
 {
@@ -24,7 +25,7 @@ enum MOTOR_MSG_TYPE
 
 class MotorDriver{
 public:
-    MotorDriver(const std::vector<int>&& motor_ids, CanDriver canDriver, MotorType motor_type);
+    MotorDriver(const std::vector<int>&& motor_ids, CanDriver& canDriver, Logger& logger, MotorType motor_type);
     ~MotorDriver() = default;
 
     bool init(const std::vector<int> &motor_fds);
@@ -49,7 +50,8 @@ private:
     int float_to_uint(float x, float x_min, float x_max, int bits) const;
     float uint_to_float(int x_int, float x_min, float x_max, int bits) const;
 
-    CanDriver canDriver_;
+    CanDriver& canDriver_;
+    Logger& logger_;
 
     MotorType motor_type_;
     motorParams current_params_;

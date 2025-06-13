@@ -20,29 +20,45 @@ int main(int argc, char **argv)
     Judgement judgement;
     Logger logger;
     CanDriver canDriver(logger);
-    MotorDriver motorDriver(std::move(motor_ids), canDriver, MotorType::AK80_8);
+    MotorDriver motorDriver(std::move(motor_ids), canDriver, logger, MotorType::AK80_8);
     LcmHandler lcmHandler(lc, judgement, logger);
 
     int lcmFd = lcmHandler.init();
     if(lcmFd == -1){
-        logger.log("lcm init fail");
+        logger.err("lcm init fail");
         return 0;
     }
 
-    EventHandler eventHandler(lcmHandler, canDriver, lcmFd);
+    EventHandler eventHandler(lcmHandler, canDriver, logger, lcmFd);
 
     std::vector<int> sensor_fds;
     for(auto& id : sensor_ids){
-        sensor_fds.push_back(canDriver.init(id));
+        int fd = canDriver.init(id);
+        if(fd == -1){
+            logger.err("sensor can init error");
+            return 0;
+        }
+        sensor_fds.push_back(fd);
     }
 
     std::vector<int> motor_fds;
     for(auto& id : motor_ids){
-        motor_fds.push_back(canDriver.init(id));
+        int fd = canDriver.init(id);
+        if(fd == -1){
+            logger.err("motor can init error");
+            return 0;
+        }
+        motor_fds.push_back(fd);
     }
+    // logger.log("motor init");
 
-    motorDriver.init(motor_fds);
-    eventHandler.init();
+    // if(!motorDriver.init(motor_fds)){
+    //     logger.log("motor driver init error");
+    //     return 0;
+    // }
+    if(!eventHandler.init()){
+        logger.err("eventHandler init error");
+    }
 
     for(auto& fd : sensor_fds){
         eventHandler.registerCan(fd);

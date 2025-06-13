@@ -1,9 +1,8 @@
 #include "MotorDriver.hpp"
 #include "CanDriver.hpp"
 
-// INIT 추가, CanDriver 연동 (다이어그램 만들기)
-MotorDriver::MotorDriver(const std::vector<int>&& motor_ids, CanDriver canDriver, MotorType motor_type = MotorType::AK10_9)
-    : motor_type_(motor_type), motor_ids_(motor_ids), canDriver_(canDriver){
+MotorDriver::MotorDriver(const std::vector<int>&& motor_ids, CanDriver& canDriver, Logger& logger, MotorType motor_type)
+    : motor_type_(motor_type), motor_ids_(motor_ids), canDriver_(canDriver), logger_(logger){
     switch (motor_type_)
     {
     case MotorType::AK10_9:
@@ -15,7 +14,7 @@ MotorDriver::MotorDriver(const std::vector<int>&& motor_ids, CanDriver canDriver
         current_params_ = AK80_8_params;
         break;
     default:
-        perror("Specified Motor Type Not Found!!");
+        logger_.err("Specified Motor Type Not Found!!");
     }
 
     for (int motor_id : motor_ids_)
@@ -23,8 +22,6 @@ MotorDriver::MotorDriver(const std::vector<int>&& motor_ids, CanDriver canDriver
 }
 
 bool MotorDriver::init(const std::vector<int>& motor_fds){
-    enableMotor(motor_ids_);
-
     if(motor_fds.size() != motor_ids_.size()){
         return false;
     }
@@ -32,6 +29,8 @@ bool MotorDriver::init(const std::vector<int>& motor_fds){
     for(int i = 0; i < motor_fds.size(); i++){
         motor_id_to_fd_[motor_ids_[i]] = motor_fds[i];
     }
+
+    enableMotor(motor_ids_);
 
     return true;
 }
@@ -57,11 +56,11 @@ std::map<int, motorState> MotorDriver::enableMotor(const std::vector<int> &enabl
         }
         else
         {
-            perror("MotorDriver::enableMotor() Unable to Receive CAN Reply.");
+            logger_.err("MotorDriver::enableMotor() Unable to Receive CAN Reply.");
         }
 
         if (motor_id != state.motor_id)
-            perror(
+            logger_.err(
                 "MotorDriver::enableMotor() Received message does not have the same "
                 "motor id!!");
 
@@ -88,7 +87,7 @@ std::map<int, motorState> MotorDriver::disableMotor(const std::vector<int> &disa
         }
         else
         {
-            perror("MotorDriver::disableMotor() Unable to Receive CAN Reply.");
+            logger_.err("MotorDriver::disableMotor() Unable to Receive CAN Reply.");
         }
 
         canDriver_.sendCANFrame(motor_id, motor_id_to_fd_[motor_id], motorDisableMsg);
@@ -100,11 +99,11 @@ std::map<int, motorState> MotorDriver::disableMotor(const std::vector<int> &disa
         }
         else
         {
-            perror("MotorDriver::disableMotor() Unable to Receive CAN Reply.");
+            logger_.err("MotorDriver::disableMotor() Unable to Receive CAN Reply.");
         }
 
         if (motor_id != state.motor_id)
-            perror(
+            logger_.err(
                 "MotorDriver::disableMotor() Received message does not have the same "
                 "motor id!!");
 
@@ -129,7 +128,7 @@ std::map<int, motorState> MotorDriver::setZeroPosition(const std::vector<int> &z
         }
         else
         {
-            perror("MotorDriver::setZeroPosition() Unable to Receive CAN Reply.");
+            logger_.err("MotorDriver::setZeroPosition() Unable to Receive CAN Reply.");
         }
 
         while (state.position > (1 * (pi / 180)))
@@ -143,7 +142,7 @@ std::map<int, motorState> MotorDriver::setZeroPosition(const std::vector<int> &z
             }
             else
             {
-                perror("MotorDriver::setZeroPosition() Unable to Receive CAN Reply.");
+                logger_.err("MotorDriver::setZeroPosition() Unable to Receive CAN Reply.");
             }
         }
     }
@@ -173,7 +172,7 @@ std::map<int, motorState> MotorDriver::sendRadCommand(
         }
         else
         {
-            perror("MotorDriver::sendRadCommand() Unable to Receive CAN Reply.");
+            logger_.err("MotorDriver::sendRadCommand() Unable to Receive CAN Reply.");
         }
     }
 

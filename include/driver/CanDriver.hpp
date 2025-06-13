@@ -23,7 +23,7 @@
 
 #include "Logger.hpp"
 
-#define CAN_PREFIX "can"
+#define CAN_PREFIX "vcan"
 #define CAN_CHANNEL_NUMBER 3
 
 class CanDriver {
