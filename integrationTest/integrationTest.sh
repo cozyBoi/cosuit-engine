@@ -9,4 +9,4 @@ sudo ip link add dev vcan3 type vcan
 sudo ip link set up vcan3
 sh startCosuitEngine.sh
 sh startModules.sh
-sleep 2 && kill $(ps -ef | grep cosuit | grep -v grep | awk '{print $2}')
+# sleep 2 && kill $(ps -ef | grep cosuit | grep -v grep | awk '{print $2}')

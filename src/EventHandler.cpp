@@ -11,7 +11,11 @@ void EventHandler::run(){
                 lcmHandler_.handle();
             } else if (canFds_.find(fd) != canFds_.end()) {
                 logger_.log("event handler sensor data!");
-                canDriver_.receiveCANFrame(fd, data_);
+                int size = canDriver_.receiveCANFrame(fd, data_);
+                //TODO parse, publish
+                
+                //TODO
+                // lcm.publish
             }
         }
     }

@@ -50,12 +50,12 @@ void CanDriver::deinit(){
     }
 }
 
-bool CanDriver::receiveCANFrame(int fd, unsigned char *canMsg){
+int CanDriver::receiveCANFrame(int fd, unsigned char *canMsg){
     int size = read(fd, &receivedFrame_, sizeof(receivedFrame_));
     if(size > 0){
         std:memcpy(canMsg, &receivedFrame_, sizeof(receivedFrame_));
     }
-    return size > 0;
+    return size;
 }
 
 bool CanDriver::sendCANFrame(int canId, int fd, const unsigned char* canMsg){

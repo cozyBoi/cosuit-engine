@@ -36,7 +36,7 @@ public:
     int init(int);
     void deinit();
     bool sendCANFrame(int canId, int fd, const unsigned char* canMsg);
-    bool receiveCANFrame(int fd, unsigned char* canMsg);
+    int receiveCANFrame(int fd, unsigned char* canMsg);
     
 
 private:
