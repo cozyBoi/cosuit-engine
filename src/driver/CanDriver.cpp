@@ -75,24 +75,21 @@ int CanDriver::addCan(std::string interfaceName){
 void CanDriver::run(){
     while (true) {
         int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
-        unsigned char buf[CAN_FRAME_SIZE];
+        struct can_frame buf;
         for (int i = 0; i < nfds; ++i) {
             int fd = events_[i].data.fd;
             int size = this->read(fd, buf);
             if (size > 0) {
-                RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf, buf + size);
+                RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + CAN_FRAME_SIZE);
                 commQueue[fdToCanName[fd]]->push(data);
             }
         }
     }
 }
 
-int CanDriver::read(int fd, unsigned char *canMsg){
-    int size = ::read(fd, &receivedFrame_, sizeof(receivedFrame_));
-    if(size > 0){
-        std::memcpy(canMsg, &receivedFrame_.data, sizeof(receivedFrame_.data));
-    }
-    return sizeof(receivedFrame_.data);
+int CanDriver::read(int fd, struct can_frame canMsg){
+    int size = ::read(fd, &canMsg, sizeof(canMsg));
+    return sizeof(canMsg);
 }
 
 bool CanDriver::write(int fd, unsigned char* canMsg){

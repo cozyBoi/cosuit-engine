@@ -45,13 +45,12 @@ public:
     void deinit();
     int addCan(std::string interfaceName);
     void run();
-    int read(int fd, unsigned char* canMsg);
+    int read(int fd, struct can_frame canMsg);
     bool write(int fd, unsigned char* canMsg);
     
 private:
     Logger& logger_;
 	std::vector<int> sockFds_;
-    struct can_frame receivedFrame_;
 	struct sockaddr_can canAddr_;
 
     std::unordered_map<std::string, std::string> canName;
