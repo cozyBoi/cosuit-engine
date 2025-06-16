@@ -18,12 +18,12 @@ int main(int argc, char **argv)
     std::thread canThread([&canDriver]() { canDriver.run(); });
     // std::thread sensorThread = std::thread(SensorHandler::run, sensorHandler);
 
+    canThread.join();
+    // sensorThread.join();
+
     canDriver.deinit();
     // lcmDriver.deInit();
     // sensorHandler.deInit();
-
-    canThread.join();
-    // sensorThread.join();
 
     return 0;
 }
