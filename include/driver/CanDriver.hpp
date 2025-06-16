@@ -28,6 +28,7 @@
 #include "Logger.hpp"
 
 #define MAX_EVENTS 10
+#define CAN_FRAME_SIZE 8
 
 using RawData = std::vector<unsigned char>;
 using RawDataPtr = std::shared_ptr<RawData>;
