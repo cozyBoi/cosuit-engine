@@ -20,24 +20,44 @@
 #include <linux/can/raw.h>
 
 #include <vector>
+#include <unordered_map>
+#include <sys/epoll.h>
+#include <queue>
+#include <memory>
 
 #include "Logger.hpp"
 
+#define MAX_EVENTS 10
+
+using RawData = std::vector<unsigned char>;
+using RawDataPtr = std::shared_ptr<RawData>;
+using DataQueue = std::queue<RawDataPtr>;
+
 class CanDriver {
 public:
-    CanDriver(Logger logger) : logger_(logger){
+    CanDriver(Logger logger) : logger_(logger), eventSize_(0){
         std::memset(&canAddr_, 0, sizeof(canAddr_));
     }
     ~CanDriver(){}
     
-    int init(std::string interfaceName);
+    void init(std::string canConfigPath);
     void deinit();
-    bool read(int canId, int fd, const unsigned char* canMsg);
-    int write(int fd, unsigned char* canMsg);
+    int addCan(std::string interfaceName);
+    void run();
+    int read(int fd, unsigned char* canMsg);
+    bool write(int fd, unsigned char* canMsg);
     
 private:
-    Logger logger_;
+    Logger& logger_;
 	std::vector<int> sockFds_;
     struct can_frame receivedFrame_;
 	struct sockaddr_can canAddr_;
+
+    std::unordered_map<std::string, std::string> canName;
+    std::unordered_map<int, std::string> fdToCanName;
+    std::unordered_map<std::string, std::unique_ptr<DataQueue>> commQueue;
+
+    struct epoll_event events_[MAX_EVENTS];
+    int eventSize_;
+    int epollFd_;
 };
