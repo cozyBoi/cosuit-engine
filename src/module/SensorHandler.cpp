@@ -1,18 +1,24 @@
 #include "SensorHandler.hpp"
 
-void SensorHandler::run(){
-    while (isShutdown_) {
-        for (int i = 0; i < PACKET_NUM; i++) {
-            int size = canDriver_.read(fd, data_[i]);
-        }
-        DATA parsedData = parse(data_);
+void SensorHandler::run(std::string canName){
+    while (true) {
+        // 어떤식으로 
+        canDriver_.getCanData(canName, 7);
+        // queue size 가 특정 이상이면 진행
+        // 전부 pop
     }
 }
 
-DATA SensorHandler::parse(unsigned char *data_[PACKET_NUM]){
-    // TODO do parse
-    // Insert them to DATA
-    return DATA;
+std::vector<ImuType> SensorHandler::parseImu(){
+    return ;
+}
+
+std::vector<Fsr> SensorHandler::parseFsr(){
+    return ;
+}
+
+std::vector<Dist> SensorHandler::parseDist(){
+    return ;
 }
 
 bool SensorHandler::init(int fd){

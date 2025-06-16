@@ -17,7 +17,6 @@ void CanDriver::init(std::string canConfigPath){
     for (const auto& [key, val] : canInterface.items()) {
         std::string value = val;
         canName[key] = value;
-        commQueue[key] = std::make_unique<DataQueue>();
         int fd = addCan(value);
         fdToCanName[fd] = key;
     }
@@ -34,7 +33,8 @@ void CanDriver::deinit(){
 int CanDriver::addCan(std::string interfaceName){
     struct ifreq ifr;
     int loopback = 0; /* 0 = disabled, 1 = enabled (default) */
-    
+  	struct sockaddr_can canAddr;
+
     int sockFd;
 
     sockFd = socket(PF_CAN, SOCK_RAW, CAN_RAW);
@@ -51,10 +51,10 @@ int CanDriver::addCan(std::string interfaceName){
         return -1;
     }
 
-    canAddr_.can_family = PF_CAN;
-    canAddr_.can_ifindex = ifr.ifr_ifindex;
+    canAddr.can_family = PF_CAN;
+    canAddr.can_ifindex = ifr.ifr_ifindex;
 
-    if(bind(sockFd, reinterpret_cast<struct sockaddr*>(&canAddr_), sizeof(canAddr_)) < 0){
+    if(bind(sockFd, reinterpret_cast<struct sockaddr*>(&canAddr), sizeof(canAddr)) < 0){
         logger_.log("can't bind CAN");
         return -1;
     }
@@ -81,13 +81,13 @@ void CanDriver::run(){
             int size = this->read(fd, buf);
             if (size > 0) {
                 RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + CAN_FRAME_SIZE);
-                commQueue[fdToCanName[fd]]->push(data);
+                commQueue[fdToCanName[fd]].push(data);
             }
         }
     }
 }
 
-int CanDriver::read(int fd, struct can_frame canMsg){
+int CanDriver::read(int fd, struct can_frame& canMsg){
     int size = ::read(fd, &canMsg, sizeof(canMsg));
     return sizeof(canMsg);
 }
@@ -101,4 +101,15 @@ bool CanDriver::write(int fd, unsigned char* canMsg){
     int size = ::write(fd, &frame, sizeof(struct can_frame));
 
     return size == sizeof(struct can_frame);
+}
+
+std::unique_ptr<std::vector<RawDataPtr>> CanDriver::getCanData(std::string canName, int num){
+    std::unique_ptr<std::vector<RawDataPtr>> canDatas = std::make_unique<std::vector<RawDataPtr>>();
+    if(num <= commQueue[canName].size()){
+        for(int i = 0; i < num; i++){
+            canDatas->push_back(std::move(commQueue[canName].front()));
+            commQueue[canName].pop();
+        }
+    }
+    return std::move(canDatas);
 }

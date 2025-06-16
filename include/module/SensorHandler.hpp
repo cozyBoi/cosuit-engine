@@ -4,9 +4,12 @@
 #include <cstring>
 #include <iostream>
 #include <unordered_set>
+#include <tuple>
+#include <vector>
 #include "LcmDriver.hpp"
 #include "CanDriver.hpp"
 #include "Logger.hpp"
+#include "SensorType.hpp"
 
 #define PACKET_NUM 8
 #define MAX_DATA_SIZE 100
@@ -14,10 +17,12 @@
 class SensorHandler{
 public:
     SensorHandler(LcmDriver& lcmDriver, CanDriver& canDriver, Logger& logger) : lcmDriver_(lcmDriver), canDriver_(canDriver), logger_(logger), isShutdown_(false){}
-    void run();
+    void run(std::string canName);
     bool init(int fd);
     bool deInit();
-    DATA parse(unsigned char *data_[PACKET_NUM]);
+    std::vector<ImuType> parseImu();
+    std::vector<Fsr> parseFsr();
+    std::vector<Dist> parseDist();
 
 private:
     CanDriver& canDriver_;
