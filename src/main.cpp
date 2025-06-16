@@ -18,16 +18,12 @@ int main(int argc, char **argv)
     lcm::LCM lc;
     Logger logger;
     CanDriver canDriver(logger);
-    MotorDriver motorDriver(std::move(motor_ids), canDriver, logger, MotorType::AK80_8);
-    LcmHandler lcmHandler(lc, judgement, logger);
+    MotorHandler motorHandler(std::move(motor_ids), canDriver, logger, MotorType::AK80_8);
+    LcmDriver lcmDriver(lc, logger);
 
-    int lcmFd = lcmHandler.init();
-    if(lcmFd == -1){
-        logger.err("lcm init fail");
-        return 0;
-    }
+    lcmDriver.init();
 
-    EventHandler eventHandler(lcmHandler, canDriver, logger, lcmFd);
+    SensorHandler sensorHandler(lcmDriver, canDriver, logger);
 
     std::vector<int> sensor_fds;
     for(auto& id : sensor_ids){

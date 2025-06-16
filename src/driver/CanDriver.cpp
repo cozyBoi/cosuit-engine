@@ -4,11 +4,7 @@
 #include <net/if.h>
 #include <unistd.h>
 
-int CanDriver::init(int channelNumber){
-    return init(std::string(CAN_PREFIX) + std::to_string(channelNumber));
-}
-
-int CanDriver::init(std::string iface){
+int CanDriver::init(std::string interfaceName){
     struct ifreq ifr;
     int loopback = 0; /* 0 = disabled, 1 = enabled (default) */
     
@@ -21,7 +17,7 @@ int CanDriver::init(std::string iface){
     }
 
     setsockopt(sockFd, SOL_CAN_RAW, CAN_RAW_LOOPBACK, &loopback, sizeof(loopback));
-    std::strncpy(ifr.ifr_name, iface.c_str(), iface.size());
+    std::strncpy(ifr.ifr_name, interfaceName.c_str(), interfaceName.size());
 
     if(ioctl(sockFd, SIOCGIFINDEX, &ifr) < 0){
         logger_.log("can't ioctl");
@@ -50,7 +46,7 @@ void CanDriver::deinit(){
     }
 }
 
-int CanDriver::receiveCANFrame(int fd, unsigned char *canMsg){
+int CanDriver::read(int fd, unsigned char *canMsg){
     int size = read(fd, &receivedFrame_, sizeof(receivedFrame_));
     if(size > 0){
         std:memcpy(canMsg, &receivedFrame_, sizeof(receivedFrame_));
@@ -58,7 +54,7 @@ int CanDriver::receiveCANFrame(int fd, unsigned char *canMsg){
     return size;
 }
 
-bool CanDriver::sendCANFrame(int canId, int fd, const unsigned char* canMsg){
+bool CanDriver::write(int fd, const unsigned char* canMsg){
     struct can_frame frame;
     frame.can_id = canId;
     frame.can_dlc = 8;

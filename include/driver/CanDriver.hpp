@@ -23,9 +23,6 @@
 
 #include "Logger.hpp"
 
-#define CAN_PREFIX "vcan"
-#define CAN_CHANNEL_NUMBER 3
-
 class CanDriver {
 public:
     CanDriver(Logger logger) : logger_(logger){
@@ -33,16 +30,14 @@ public:
     }
     ~CanDriver(){}
     
-    int init(int);
+    int init(std::string interfaceName);
     void deinit();
-    bool sendCANFrame(int canId, int fd, const unsigned char* canMsg);
-    int receiveCANFrame(int fd, unsigned char* canMsg);
+    bool read(int canId, int fd, const unsigned char* canMsg);
+    int write(int fd, unsigned char* canMsg);
     
-
 private:
     Logger logger_;
 	std::vector<int> sockFds_;
     struct can_frame receivedFrame_;
 	struct sockaddr_can canAddr_;
-    int init(std::string);
 };

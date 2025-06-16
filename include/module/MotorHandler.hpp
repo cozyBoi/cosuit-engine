@@ -23,10 +23,10 @@ enum MOTOR_MSG_TYPE
     DEGREE
 };
 
-class MotorDriver{
+class MotorHandler{
 public:
-    MotorDriver(const std::vector<int>&& motor_ids, CanDriver& canDriver, Logger& logger, MotorType motor_type);
-    ~MotorDriver() = default;
+    MotorHandler(const std::vector<int>&& motor_ids, CanDriver& canDriver, Logger& logger, MotorType motor_type);
+    ~MotorHandler() = default;
 
     bool init(const std::vector<int> &motor_fds);
     void deInit();
