@@ -80,13 +80,8 @@ void CanDriver::run(){
             int fd = events_[i].data.fd;
             int size = this->read(fd, buf);
             if (size > 0) {
-                printf("%d\n", size);
-                for(int i = 0 ; i < size; i++){
-                    printf("%x ", buf[i]);
-                }
-                printf("\n");
                 RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf, buf + size);
-                commQueue[fdToCanName[fd]]->push(data); // -> 여기서 죽음
+                commQueue[fdToCanName[fd]]->push(data);
             }
         }
     }
