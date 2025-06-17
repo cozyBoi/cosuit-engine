@@ -1,0 +1,5 @@
+{
+    "ARDUINO": "vcan0",
+    "MOTOR_L": "vcan1",
+    "MOTOR_R": "vcan2"
+}

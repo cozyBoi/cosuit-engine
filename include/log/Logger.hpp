@@ -10,7 +10,6 @@
 class Logger {
 public:
     void err(ENGINE_ERROR::ErrorCode code);
-    void log(JudgementLogDTO& judgementLogDTO);
     void log(const char* msg);
     void err(const char* msg);
 private:

@@ -1,5 +1,4 @@
 #pragma once
-#include <linux/can.h>
 #include <string>
 #include <cstring>
 #include <vector>
@@ -14,35 +13,47 @@
 #include <linux/can.h>
 #include <linux/can/raw.h>
 
-#include <sys/socket.h>
-
-#include <linux/can.h>
-#include <linux/can/raw.h>
-
 #include <vector>
+#include <unordered_map>
+#include <sys/epoll.h>
+#include <queue>
+#include <memory>
+#include <functional>
 
 #include "Logger.hpp"
 
-#define CAN_PREFIX "vcan"
-#define CAN_CHANNEL_NUMBER 3
+#define MAX_EVENTS 10
+#define CAN_FRAME_SIZE 8
+
+using RawData = std::vector<unsigned char>;
+using RawDataPtr = std::shared_ptr<RawData>;
 
 class CanDriver {
 public:
-    CanDriver(Logger logger) : logger_(logger){
-        std::memset(&canAddr_, 0, sizeof(canAddr_));
-    }
+    CanDriver(Logger logger) : logger_(logger), eventSize_(0){}
     ~CanDriver(){}
     
-    int init(int);
+    void init(std::string canConfigPath);
     void deinit();
-    bool sendCANFrame(int canId, int fd, const unsigned char* canMsg);
-    int receiveCANFrame(int fd, unsigned char* canMsg);
-    
+    int addCan(std::string interfaceName);
+    void run();
+    int read(int fd, struct can_frame& canMsg);
+    bool write(int fd, unsigned char* canMsg);
 
+    void setCallback(std::function<void(RawDataPtr)> cb) {
+        callback_ = cb;
+    }
+    
 private:
-    Logger logger_;
+    Logger& logger_;
 	std::vector<int> sockFds_;
-    struct can_frame receivedFrame_;
-	struct sockaddr_can canAddr_;
-    int init(std::string);
+
+    std::unordered_map<std::string, std::string> canName;
+    std::unordered_map<int, std::string> fdToCanName;
+
+    struct epoll_event events_[MAX_EVENTS];
+    int eventSize_;
+    int epollFd_;
+
+    std::function<void(RawDataPtr)> callback_;
 };
