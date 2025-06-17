@@ -4,7 +4,7 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
     std::lock_guard<std::mutex> lock(mutex_);
     rawDataList_.push_back(rawDataPtr);
     if(rawDataList_.size() >= PACKET_NUM){
-        // TODO check checksum 
+        // TODO check checksum
         int i = 0;
         std::vector<Imu> imuList;
         std::vector<Fsr> fsrList;
@@ -12,8 +12,14 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
         parseImu(imuList, i);
         parseFsr(fsrList, i);
         parseDist(distList, i);
-        //TODO publish
+        if(!isValidData(i)){
+            // log
+            logger_.log("invalid data!");
+            return;
+        }
+        logger_.log("valid data!");
         rawDataList_.clear();
+        //TODO publish
     }
 }
 
@@ -34,7 +40,7 @@ int SensorHandler::combine(RawDataPtr msb, RawDataPtr lsb){
     return combined;
 }
 
- void SensorHandler::parseImu(std::vector<Imu>& imuList, int& idx){
+void SensorHandler::parseImu(std::vector<Imu>& imuList, int& idx){
     for(int i = 0; i < IMU_NUM; i++){
         Imu it;
         it.acc_x = static_cast<float>(combinePair(rawDataList_, idx)) * 0.0098;
@@ -67,6 +73,18 @@ void SensorHandler::parseDist(std::vector<Dist>& distList, int& idx){
 
         distList.push_back(d);
     }
+}
+
+bool SensorHandler::isValidData(int checkSumIdx){
+    int sum = 0;
+    //check, sum all the bytes == checksum 
+    for(int i = 0; i < checkSumIdx; i++){
+        for(int j = 0; j < rawDataList_.at(i)->size(); j++){
+            int byte = rawDataList_.at(i)->at(j);
+            sum += byte;
+        }
+    }
+    return (sum & 0xFF) == rawDataList_.at(checkSumIdx)->at(0);
 }
 
 bool SensorHandler::init(int fd){

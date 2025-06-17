@@ -22,6 +22,7 @@ public:
     void parseImu(std::vector<Imu>& imuList, int& idx);
     void parseFsr(std::vector<Fsr>& fsrList, int& idx);
     void parseDist(std::vector<Dist>& distList, int& idx);
+    bool isValidData(int checkSumIdx);
 
 private:
     CanDriver& canDriver_;
