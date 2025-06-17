@@ -94,7 +94,8 @@ void CanDriver::run()
             int size = this->read(fd, buf);
             if (size > 0)
             {
-                printf("can received..\n");
+                logger_.log("can received..\n");
+                //TODO logger_.dump
                 for (int j = 0; j < buf.can_dlc; j++)
                 {
                     printf("%x ", buf.data[j]);

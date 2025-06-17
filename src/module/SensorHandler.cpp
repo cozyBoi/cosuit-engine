@@ -11,11 +11,8 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
         std::vector<Imu> imuList;
         std::vector<Fsr> fsrList;
         std::vector<Dist> distList;
-        logger_.log("parse IMU");
         parseImu(imuList, i);
-        logger_.log("parse FSR");
         parseFsr(fsrList, i);
-        logger_.log("parse DIST");
         parseDist(distList, i);
         if(!isValidData(i)){
             // log
@@ -29,7 +26,6 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
 }
 
 int SensorHandler::combinePair(const RawData& data, int& idx) {
-    std::cout << "index : " << idx << "\n";
     int val = combine(data[idx], data[idx + 1]);
     printf("%x %x = %x\n", data[idx], data[idx+1], val);
     idx += 2;
