@@ -1,9 +1,10 @@
 #pragma once
 
-class ImuType {
+struct Imu {
     float acc_x;
     float acc_y;
     float acc_z;
+    float roll;
     float pitch;
     float yaw;
     float gyro_x;
@@ -11,10 +12,10 @@ class ImuType {
     float gyro_z;
 };
 
-class Fsr{
+struct Fsr{
     float value;
 };
 
-class Dist{
+struct Dist{
     float value;
 };

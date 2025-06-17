@@ -81,7 +81,7 @@ void CanDriver::run(){
             int size = this->read(fd, buf);
             if (size > 0) {
                 RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + CAN_FRAME_SIZE);
-                commQueue[fdToCanName[fd]].push(data);
+                callback_(data);
             }
         }
     }
@@ -101,15 +101,4 @@ bool CanDriver::write(int fd, unsigned char* canMsg){
     int size = ::write(fd, &frame, sizeof(struct can_frame));
 
     return size == sizeof(struct can_frame);
-}
-
-std::unique_ptr<std::vector<RawDataPtr>> CanDriver::getCanData(std::string canName, int num){
-    std::unique_ptr<std::vector<RawDataPtr>> canDatas = std::make_unique<std::vector<RawDataPtr>>();
-    if(num <= commQueue[canName].size()){
-        for(int i = 0; i < num; i++){
-            canDatas->push_back(std::move(commQueue[canName].front()));
-            commQueue[canName].pop();
-        }
-    }
-    return std::move(canDatas);
 }

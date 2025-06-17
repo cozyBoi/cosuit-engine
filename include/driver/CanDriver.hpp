@@ -18,6 +18,7 @@
 #include <sys/epoll.h>
 #include <queue>
 #include <memory>
+#include <functional>
 
 #include "Logger.hpp"
 
@@ -26,7 +27,6 @@
 
 using RawData = std::vector<unsigned char>;
 using RawDataPtr = std::shared_ptr<RawData>;
-using DataQueue = std::queue<RawDataPtr>;
 
 class CanDriver {
 public:
@@ -39,7 +39,10 @@ public:
     void run();
     int read(int fd, struct can_frame& canMsg);
     bool write(int fd, unsigned char* canMsg);
-    std::unique_ptr<std::vector<RawDataPtr>> getCanData(std::string canName, int num);
+
+    void setCallback(std::function<void(RawDataPtr)> cb) {
+        callback_ = cb;
+    }
     
 private:
     Logger& logger_;
@@ -47,9 +50,10 @@ private:
 
     std::unordered_map<std::string, std::string> canName;
     std::unordered_map<int, std::string> fdToCanName;
-    std::unordered_map<std::string, DataQueue> commQueue;
 
     struct epoll_event events_[MAX_EVENTS];
     int eventSize_;
     int epollFd_;
+
+    std::function<void(RawDataPtr)> callback_;
 };

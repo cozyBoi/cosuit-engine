@@ -1,31 +1,83 @@
 #include "SensorHandler.hpp"
 
-void SensorHandler::run(std::string canName){
-    while (true) {
-        // 어떤식으로 
-        canDriver_.getCanData(canName, 7);
-        // queue size 가 특정 이상이면 진행
-        // 전부 pop
+void SensorHandler::handle(RawDataPtr rawDataPtr){
+    std::lock_guard<std::mutex> lock(mutex_);
+    rawDataList_.push_back(rawDataPtr);
+    if(rawDataList_.size() >= PACKET_NUM){
+        // TODO check checksum 
+        int i = 0;
+        std::vector<Imu> imuList;
+        std::vector<Fsr> fsrList;
+        std::vector<Dist> distList;
+        parseImu(imuList, i);
+        parseFsr(fsrList, i);
+        parseDist(distList, i);
+        //TODO publish
+        rawDataList_.clear();
     }
 }
 
-std::vector<ImuType> SensorHandler::parseImu(){
-    return ;
+int SensorHandler::combinePair(const std::vector<RawDataPtr>& data, int& idx) {
+    int val = combine(data[idx], data[idx + 1]);
+    idx += 2;
+    return val;
 }
 
-std::vector<Fsr> SensorHandler::parseFsr(){
-    return ;
+int SensorHandler::combine(RawDataPtr msb, RawDataPtr lsb){
+    int combined = 0;
+    for(int j = 0; j < msb->size(); j++){ 
+        combined = (combined << 8) | (msb->at(j));
+    }
+    for(int j = 0; j < lsb->size(); j++){ 
+        combined = (combined << 8) | (lsb->at(j));
+    }
+    return combined;
 }
 
-std::vector<Dist> SensorHandler::parseDist(){
-    return ;
+ void SensorHandler::parseImu(std::vector<Imu>& imuList, int& idx){
+    for(int i = 0; i < IMU_NUM; i++){
+        Imu it;
+        it.acc_x = static_cast<float>(combinePair(rawDataList_, idx)) * 0.0098;
+        it.acc_y = static_cast<float>(combinePair(rawDataList_, idx)) * 0.0098;
+        it.acc_z = static_cast<float>(combinePair(rawDataList_, idx)) * 0.0098;
+        it.roll = static_cast<float>(combinePair(rawDataList_, idx)) / 100;
+        it.pitch = static_cast<float>(combinePair(rawDataList_, idx)) / 100;
+        it.yaw = static_cast<float>(combinePair(rawDataList_, idx)) / 100;
+        it.gyro_x = static_cast<float>(combinePair(rawDataList_, idx)) / 10;
+        it.gyro_y = static_cast<float>(combinePair(rawDataList_, idx)) / 10;
+        it.gyro_z = static_cast<float>(combinePair(rawDataList_, idx)) / 10;
+
+        imuList.push_back(it);
+    }
+}
+
+void SensorHandler::parseFsr(std::vector<Fsr>& fsrList, int& idx){
+    for(int i = 0; i < FSR_NUM; i++){
+        Fsr f;
+        f.value = static_cast<float>(combinePair(rawDataList_, idx));
+
+        fsrList.push_back(f);
+    }
+}
+
+void SensorHandler::parseDist(std::vector<Dist>& distList, int& idx){
+    for(int i = 0; i < DIST_NUM; i++){
+        Dist d;
+        d.value = static_cast<float>(combinePair(rawDataList_, idx));
+
+        distList.push_back(d);
+    }
 }
 
 bool SensorHandler::init(int fd){
+    canDriver_.setCallback(
+        [&](RawDataPtr rawDataPtr){
+            this->handle(rawDataPtr);
+        }
+    );
     return true;
 }
 
 bool SensorHandler::deInit(){
-    isShutdown_ = true;
     return true;
 }
