@@ -1,7 +1,7 @@
 #include <thread>
 #include "CanDriver.hpp"
 #include "LcmDriver.hpp"
-// #include "SensorHandler.hpp"
+#include "SensorHandler.hpp"
 #include "Logger.hpp"
 
 int main(int argc, char **argv)
@@ -10,20 +10,19 @@ int main(int argc, char **argv)
     Logger logger;
     CanDriver canDriver(logger);
     // LcmDriver lcmDriver(lc, logger);
-    // SensorHandler sensorHandler(lcmDriver, canDriver, logger);
+    SensorHandler sensorHandler(canDriver, logger);
 
     // lcmDriver.init();
     canDriver.init(argv[1]);
-
+    sensorHandler.init();
+    
     std::thread canThread([&canDriver]() { canDriver.run(); });
-    // std::thread sensorThread = std::thread(SensorHandler::run, sensorHandler);
 
     canThread.join();
-    // sensorThread.join();
 
     canDriver.deinit();
     // lcmDriver.deInit();
-    // sensorHandler.deInit();
+    sensorHandler.deInit();
 
     return 0;
 }

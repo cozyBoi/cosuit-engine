@@ -21,16 +21,17 @@ include_directories(
     ${CMAKE_SOURCE_DIR}/include/
     ${CMAKE_SOURCE_DIR}/include/errorCode
     ${CMAKE_SOURCE_DIR}/include/log
-    # ${CMAKE_SOURCE_DIR}/include/module
+    ${CMAKE_SOURCE_DIR}/include/module
     ${CMAKE_SOURCE_DIR}/include/util
     ${CMAKE_SOURCE_DIR}/include/driver
-    # ${CMAKE_SOURCE_DIR}/include/type
+    ${CMAKE_SOURCE_DIR}/include/type
 )
 
 # 소스 파일
 # main 함수 제외하고 추가 (gtest를 위함)
 file(GLOB SOURCES
     # ${CMAKE_SOURCE_DIR}/src/module/*.cpp
+    ${CMAKE_SOURCE_DIR}/src/module/SensorHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/driver/CanDriver.cpp
     ${CMAKE_SOURCE_DIR}/src/log/*.cpp
 )

@@ -8,13 +8,15 @@
 #include <fstream>
 using json = nlohmann::json;
 
-void CanDriver::init(std::string canConfigPath){
+void CanDriver::init(std::string canConfigPath)
+{
     epollFd_ = epoll_create1(0);
 
     std::ifstream canInterfaceFile(canConfigPath); // {"ARDUINO" : "can0", ...}
     json canInterface = json::parse(canInterfaceFile);
-    
-    for (const auto& [key, val] : canInterface.items()) {
+
+    for (const auto &[key, val] : canInterface.items())
+    {
         std::string value = val;
         canName[key] = value;
         int fd = addCan(value);
@@ -22,23 +24,28 @@ void CanDriver::init(std::string canConfigPath){
     }
 }
 
-void CanDriver::deinit(){
-    for(auto& sockFd : sockFds_){
-        if (close(sockFd) < 0){
+void CanDriver::deinit()
+{
+    for (auto &sockFd : sockFds_)
+    {
+        if (close(sockFd) < 0)
+        {
             perror("CANInterface: Error Closing CAN Socket.");
         }
     }
 }
 
-int CanDriver::addCan(std::string interfaceName){
+int CanDriver::addCan(std::string interfaceName)
+{
     struct ifreq ifr;
     int loopback = 0; /* 0 = disabled, 1 = enabled (default) */
-  	struct sockaddr_can canAddr;
+    struct sockaddr_can canAddr;
 
     int sockFd;
 
     sockFd = socket(PF_CAN, SOCK_RAW, CAN_RAW);
-    if(sockFd == -1){
+    if (sockFd == -1)
+    {
         logger_.log("can't get CAN fd");
         return -1;
     }
@@ -46,7 +53,8 @@ int CanDriver::addCan(std::string interfaceName){
     setsockopt(sockFd, SOL_CAN_RAW, CAN_RAW_LOOPBACK, &loopback, sizeof(loopback));
     std::strncpy(ifr.ifr_name, interfaceName.c_str(), IFNAMSIZ);
 
-    if(ioctl(sockFd, SIOCGIFINDEX, &ifr) < 0){
+    if (ioctl(sockFd, SIOCGIFINDEX, &ifr) < 0)
+    {
         logger_.log("can't ioctl");
         return -1;
     }
@@ -54,7 +62,8 @@ int CanDriver::addCan(std::string interfaceName){
     canAddr.can_family = PF_CAN;
     canAddr.can_ifindex = ifr.ifr_ifindex;
 
-    if(bind(sockFd, reinterpret_cast<struct sockaddr*>(&canAddr), sizeof(canAddr)) < 0){
+    if (bind(sockFd, reinterpret_cast<struct sockaddr *>(&canAddr), sizeof(canAddr)) < 0)
+    {
         logger_.log("can't bind CAN");
         return -1;
     }
@@ -63,7 +72,8 @@ int CanDriver::addCan(std::string interfaceName){
 
     events_[eventSize_].events = EPOLLIN;
     events_[eventSize_].data.fd = sockFd;
-    if (epoll_ctl(epollFd_, EPOLL_CTL_ADD, sockFd, &events_[eventSize_]) < 0) {
+    if (epoll_ctl(epollFd_, EPOLL_CTL_ADD, sockFd, &events_[eventSize_]) < 0)
+    {
         logger_.log("can't epoll ctl");
         return -1;
     }
@@ -72,29 +82,41 @@ int CanDriver::addCan(std::string interfaceName){
     return sockFd;
 }
 
-void CanDriver::run(){
-    while (true) {
+void CanDriver::run()
+{
+    while (true)
+    {
         int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
         struct can_frame buf;
-        for (int i = 0; i < nfds; ++i) {
+        for (int i = 0; i < nfds; ++i)
+        {
             int fd = events_[i].data.fd;
             int size = this->read(fd, buf);
-            if (size > 0) {
-                RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + CAN_FRAME_SIZE);
+            if (size > 0)
+            {
+                printf("can received..\n");
+                for (int j = 0; j < buf.can_dlc; j++)
+                {
+                    printf("%x ", buf.data[j]);
+                }
+                printf("\n");
+                RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
                 callback_(data);
             }
         }
     }
 }
 
-int CanDriver::read(int fd, struct can_frame& canMsg){
+int CanDriver::read(int fd, struct can_frame &canMsg)
+{
     int size = ::read(fd, &canMsg, sizeof(canMsg));
     return sizeof(canMsg);
 }
 
-bool CanDriver::write(int fd, unsigned char* canMsg){
+bool CanDriver::write(int fd, unsigned char *canMsg)
+{
     struct can_frame frame;
-    frame.can_id = 0; //TODO 변수화
+    frame.can_id = 0; // TODO 변수화
     frame.can_dlc = CAN_FRAME_SIZE;
     memcpy(frame.data, canMsg, CAN_FRAME_SIZE);
 

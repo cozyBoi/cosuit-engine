@@ -2,15 +2,20 @@
 
 void SensorHandler::handle(RawDataPtr rawDataPtr){
     std::lock_guard<std::mutex> lock(mutex_);
-    rawDataList_.push_back(rawDataPtr);
+    logger_.log("push back data ... ");
+    rawDataList_.insert(rawDataList_.end(), rawDataPtr->begin(), rawDataPtr->end());
     if(rawDataList_.size() >= PACKET_NUM){
+        logger_.log("All packet arrived");
         // TODO check checksum
         int i = 0;
         std::vector<Imu> imuList;
         std::vector<Fsr> fsrList;
         std::vector<Dist> distList;
+        logger_.log("parse IMU");
         parseImu(imuList, i);
+        logger_.log("parse FSR");
         parseFsr(fsrList, i);
+        logger_.log("parse DIST");
         parseDist(distList, i);
         if(!isValidData(i)){
             // log
@@ -23,20 +28,18 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
     }
 }
 
-int SensorHandler::combinePair(const std::vector<RawDataPtr>& data, int& idx) {
+int SensorHandler::combinePair(const RawData& data, int& idx) {
+    std::cout << "index : " << idx << "\n";
     int val = combine(data[idx], data[idx + 1]);
+    printf("%x %x = %x\n", data[idx], data[idx+1], val);
     idx += 2;
     return val;
 }
 
-int SensorHandler::combine(RawDataPtr msb, RawDataPtr lsb){
+int SensorHandler::combine(unsigned char msb, unsigned char lsb){
     int combined = 0;
-    for(int j = 0; j < msb->size(); j++){ 
-        combined = (combined << 8) | (msb->at(j));
-    }
-    for(int j = 0; j < lsb->size(); j++){ 
-        combined = (combined << 8) | (lsb->at(j));
-    }
+    combined = combined | msb;
+    combined = (combined << 8) | lsb;
     return combined;
 }
 
@@ -76,18 +79,18 @@ void SensorHandler::parseDist(std::vector<Dist>& distList, int& idx){
 }
 
 bool SensorHandler::isValidData(int checkSumIdx){
+    // TODO 16진수 더하기로 변경
     int sum = 0;
     //check, sum all the bytes == checksum 
     for(int i = 0; i < checkSumIdx; i++){
-        for(int j = 0; j < rawDataList_.at(i)->size(); j++){
-            int byte = rawDataList_.at(i)->at(j);
-            sum += byte;
-        }
+        int byte = rawDataList_[i];
+        sum += byte;
     }
-    return (sum & 0xFF) == rawDataList_.at(checkSumIdx)->at(0);
+    printf("checksum %x\n", sum);
+    return (sum & 0xFF) == rawDataList_[checkSumIdx];
 }
 
-bool SensorHandler::init(int fd){
+bool SensorHandler::init(){
     canDriver_.setCallback(
         [&](RawDataPtr rawDataPtr){
             this->handle(rawDataPtr);
