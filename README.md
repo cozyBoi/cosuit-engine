@@ -3,19 +3,20 @@
 sh compile.sh
 ```
 
-# 통합테스트 방법
-* can 을 사용할 수 없을 경우 vcan 사용
-* CanDriver.hpp 의  #define CAN_PREFIX "can" 를 "vcan" 으로 변경
-```
-sudo modprobe vcan
-sudo ip link add dev vcan0 type vcan
-sudo ip link set up vcan0
-sudo ip link add dev vcan1 type vcan
-sudo ip link set up vcan1
-```
-
-* sh compile.sh 를 먼저 실행 후
+# 테스트 방법
+* can 예약
+* canInterface.json의 value에 맞추어 setupCan.sh 변경 필요
 ```
 cd integrationTest
-sh integrationTest.sh
+sh setupCan.sh
+```
+* main 프로그램 실행
+* 인터페이스 명 json을 매개변수로 넘김
+```
+./build/cosuit_engine canInterface.json
+```
+* 또 다른 쉘에서 can데이터 전송
+```
+cd integrationTest
+sh sendArduino.sh
 ```
