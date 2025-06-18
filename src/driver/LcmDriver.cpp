@@ -7,16 +7,20 @@ void LcmDriver::run(){
     }
 }
 
+void LcmDriver::publishSensor(std::vector<Imu>& imuList, std::vector<Fsr> fsrList, std::vector<Dist> distList){
+
+    lc_.publish(SENSOR_CHANNEL, nullptr);
+}
+
 void LcmDriver::onMessageJudgement(){
 }
 
 int LcmDriver::init(){
     if (!lc_.good())
     {
-        std::cerr << "[ERROR] LCM initialization failed!" << std::endl;
+        logger_.log("lcm init failed");
         return false;
     }
-
 }
 
 void LcmDriver::deInit(){

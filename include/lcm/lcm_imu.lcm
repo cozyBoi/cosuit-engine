@@ -1,6 +1,6 @@
-package send_3;
+package sensor;
 
-struct gait_phase_2 {
+struct lcm_imu {
     int64_t timestamp;
     int32_t isNormalWalk;
     int32_t isStoped;
