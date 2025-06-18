@@ -15,6 +15,11 @@ sh setupCan.sh
 ```
 ./build/cosuit_engine canInterface.json
 ```
+* 또 다른 쉘에서 AI model mock 프로그램 실행
+```
+cd integrationTest
+sh startModules.sh
+```
 * 또 다른 쉘에서 can데이터 전송
 ```
 cd integrationTest
