@@ -19,6 +19,7 @@
 #include <queue>
 #include <memory>
 #include <functional>
+#include <future>
 
 #include "Logger.hpp"
 
@@ -38,7 +39,8 @@ public:
     int addCan(std::string interfaceName);
     void run();
     int read(int fd, struct can_frame& canMsg);
-    bool write(int fd, unsigned char* canMsg);
+    bool write(int fd, int motor_id, unsigned char* canMsg);
+    std::future<struct can_frame> writeMotor(int motor_id, unsigned char* canMsg);
 
     void setCallback(std::function<void(RawDataPtr)> cb) {
         callback_ = cb;
@@ -47,13 +49,11 @@ public:
 private:
     Logger& logger_;
 	std::vector<int> sockFds_;
-
-    std::unordered_map<std::string, std::string> canName;
-    std::unordered_map<int, std::string> fdToCanName;
-
     struct epoll_event events_[MAX_EVENTS];
+    std::unordered_map<int, std::promise<struct can_frame>> motor_id_to_promise;
     int eventSize_;
     int epollFd_;
+    int motorFd_;
 
     std::function<void(RawDataPtr)> callback_;
 };

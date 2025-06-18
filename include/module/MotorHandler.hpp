@@ -13,6 +13,8 @@
 #include "CanDriver.hpp"
 #include "Logger.hpp"
 
+#define MOTOR_TIMEOUT 50
+
 enum MOTOR_MSG_TYPE
 {
     NONE = 0,
@@ -35,8 +37,12 @@ private:
     CanDriver& canDriver_;
     Logger& logger_;
 
+    motorState enableMotor(int motor_id);
+    motorState setZeroPosition(int motor_id);
+
     std::string motor_type_;
     motorParams current_params_;
+    std::unordered_map<int, bool> is_motor_enabled_;
     int left_motor_id_;
     int right_motor_id_;
 };

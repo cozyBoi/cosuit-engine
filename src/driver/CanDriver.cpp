@@ -18,9 +18,10 @@ void CanDriver::init(std::string canConfigPath)
     for (const auto &[key, val] : canInterface.items())
     {
         std::string value = val;
-        canName[key] = value;
         int fd = addCan(value);
-        fdToCanName[fd] = key;
+        if(key == "LEFT_MOTOR_ID"){
+            motorFd_ = fd;
+        }
     }
 }
 
@@ -114,14 +115,21 @@ int CanDriver::read(int fd, struct can_frame &canMsg)
     return sizeof(canMsg);
 }
 
-bool CanDriver::write(int fd, unsigned char *canMsg)
+bool CanDriver::write(int fd, int motor_id, unsigned char *canMsg)
 {
     struct can_frame frame;
-    frame.can_id = 0; // TODO 변수화
+    frame.can_id = motor_id;
     frame.can_dlc = CAN_FRAME_SIZE;
     memcpy(frame.data, canMsg, CAN_FRAME_SIZE);
 
     int size = ::write(fd, &frame, sizeof(struct can_frame));
 
     return size == sizeof(struct can_frame);
+}
+
+std::future<struct can_frame> CanDriver::writeMotor(int motor_id, unsigned char* canMsg){
+    write(motorFd_, motor_id, canMsg);
+    std::promise<struct can_frame> p;
+    motor_id_to_promise[motor_id] = std::move(p);
+    return p.get_future();
 }
