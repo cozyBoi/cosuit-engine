@@ -1,5 +1,0 @@
-package send_6;
-
-struct judgement_result {
-    int32_t event[4];
-}

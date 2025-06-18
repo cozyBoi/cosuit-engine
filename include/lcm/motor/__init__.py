@@ -4,4 +4,4 @@ DO NOT MODIFY BY HAND!!!!
 lcm-gen 1.5.1
 """
 
-from .ground_slope import ground_slope as ground_slope
+from .lcm_event import lcm_event as lcm_event

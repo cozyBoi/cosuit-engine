@@ -4,4 +4,5 @@ DO NOT MODIFY BY HAND!!!!
 lcm-gen 1.5.1
 """
 
-from .ground_angle import ground_angle as ground_angle
+from .imu_data import imu_data as imu_data
+from .lcm_imu import lcm_imu as lcm_imu

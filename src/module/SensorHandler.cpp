@@ -6,14 +6,13 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
     rawDataList_.insert(rawDataList_.end(), rawDataPtr->begin(), rawDataPtr->end());
     if(rawDataList_.size() >= PACKET_NUM){
         logger_.log("All packet arrived");
-        // TODO check checksum
         int i = 0;
         std::vector<Imu> imuList;
         std::vector<Fsr> fsrList;
         std::vector<Dist> distList;
-        parseImu(imuList, i);
-        parseFsr(fsrList, i);
-        parseDist(distList, i);
+        parseImuAndPush(imuList, i);
+        parseFsrAndPush(fsrList, i);
+        parseDistAndPush(distList, i);
         if(!isValidData(i)){
             // log
             logger_.log("invalid data!");
@@ -21,7 +20,7 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
         }
         logger_.log("valid data!");
         rawDataList_.clear();
-        //TODO publish
+        lcmDriver_.publishSensor(imuList);
     }
 }
 
@@ -39,7 +38,7 @@ int SensorHandler::combine(unsigned char msb, unsigned char lsb){
     return combined;
 }
 
-void SensorHandler::parseImu(std::vector<Imu>& imuList, int& idx){
+void SensorHandler::parseImuAndPush(std::vector<Imu>& imuList, int& idx){
     for(int i = 0; i < IMU_NUM; i++){
         Imu it;
         it.acc_x = static_cast<float>(combinePair(rawDataList_, idx)) * 0.0098;
@@ -56,7 +55,7 @@ void SensorHandler::parseImu(std::vector<Imu>& imuList, int& idx){
     }
 }
 
-void SensorHandler::parseFsr(std::vector<Fsr>& fsrList, int& idx){
+void SensorHandler::parseFsrAndPush(std::vector<Fsr>& fsrList, int& idx){
     for(int i = 0; i < FSR_NUM; i++){
         Fsr f;
         f.value = static_cast<float>(combinePair(rawDataList_, idx));
@@ -65,7 +64,7 @@ void SensorHandler::parseFsr(std::vector<Fsr>& fsrList, int& idx){
     }
 }
 
-void SensorHandler::parseDist(std::vector<Dist>& distList, int& idx){
+void SensorHandler::parseDistAndPush(std::vector<Dist>& distList, int& idx){
     for(int i = 0; i < DIST_NUM; i++){
         Dist d;
         d.value = static_cast<float>(combinePair(rawDataList_, idx));

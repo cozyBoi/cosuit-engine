@@ -7,7 +7,7 @@ DO NOT MODIFY BY HAND!!!!
 from io import BytesIO
 import struct
 
-class judgement_result(object):
+class lcm_event(object):
 
     __slots__ = ["event"]
 
@@ -21,7 +21,7 @@ class judgement_result(object):
 
     def encode(self):
         buf = BytesIO()
-        buf.write(judgement_result._get_packed_fingerprint())
+        buf.write(lcm_event._get_packed_fingerprint())
         self._encode_one(buf)
         return buf.getvalue()
 
@@ -34,19 +34,19 @@ class judgement_result(object):
             buf = data
         else:
             buf = BytesIO(data)
-        if buf.read(8) != judgement_result._get_packed_fingerprint():
+        if buf.read(8) != lcm_event._get_packed_fingerprint():
             raise ValueError("Decode error")
-        return judgement_result._decode_one(buf)
+        return lcm_event._decode_one(buf)
 
     @staticmethod
     def _decode_one(buf):
-        self = judgement_result()
+        self = lcm_event()
         self.event = struct.unpack('>4i', buf.read(16))
         return self
 
     @staticmethod
     def _get_hash_recursive(parents):
-        if judgement_result in parents: return 0
+        if lcm_event in parents: return 0
         tmphash = (0x1ffd7b45674df3b2) & 0xffffffffffffffff
         tmphash  = (((tmphash<<1)&0xffffffffffffffff) + (tmphash>>63)) & 0xffffffffffffffff
         return tmphash
@@ -54,11 +54,11 @@ class judgement_result(object):
 
     @staticmethod
     def _get_packed_fingerprint():
-        if judgement_result._packed_fingerprint is None:
-            judgement_result._packed_fingerprint = struct.pack(">Q", judgement_result._get_hash_recursive([]))
-        return judgement_result._packed_fingerprint
+        if lcm_event._packed_fingerprint is None:
+            lcm_event._packed_fingerprint = struct.pack(">Q", lcm_event._get_hash_recursive([]))
+        return lcm_event._packed_fingerprint
 
     def get_hash(self):
         """Get the LCM hash of the struct"""
-        return struct.unpack(">Q", judgement_result._get_packed_fingerprint())[0]
+        return struct.unpack(">Q", lcm_event._get_packed_fingerprint())[0]
 
