@@ -35,7 +35,7 @@ include_directories(
 file(GLOB SOURCES
     # ${CMAKE_SOURCE_DIR}/src/module/*.cpp
     ${CMAKE_SOURCE_DIR}/src/module/SensorHandler.cpp
-    ${CMAKE_SOURCE_DIR}/src/driver/CanDriver.cpp
+    ${CMAKE_SOURCE_DIR}/src/driver/*
     ${CMAKE_SOURCE_DIR}/src/log/*.cpp
 )
 

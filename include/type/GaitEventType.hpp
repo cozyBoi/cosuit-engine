@@ -27,11 +27,7 @@ enum class direction{
 };
 
 class gaitEvent {
-    legSide ls;
-    gaitPhase gp;
-    groundCondition gc;
-    direction d;
-
+public:
     static gaitEvent from_lcm_msg(motor::lcm_event le){
         gaitEvent ge;
         ge.ls = static_cast<legSide>(le.event[0]);
@@ -40,4 +36,8 @@ class gaitEvent {
         ge.d = static_cast<direction>(le.event[3]);
         return ge;
     }
+    legSide ls;
+    gaitPhase gp;
+    groundCondition gc;
+    direction d;
 };
