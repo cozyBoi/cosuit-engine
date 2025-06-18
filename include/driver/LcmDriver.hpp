@@ -4,6 +4,8 @@
 #include <vector>
 #include "Logger.hpp"
 #include "SensorType.hpp"
+#include "GaitEventType.hpp"
+#include "lcm_event.hpp"
 
 #define SENSOR_CHANNEL "SENSOR"
 #define JUDGEMENT_RESULT "JUDGEMENT_RESULT"
@@ -15,9 +17,9 @@ public:
     int init();
     void run();
     void deInit();
-    void publishSensor(std::vector<Imu>& imuList, std::vector<Fsr> fsrList, std::vector<Dist> distList);
-    void onMessageJudgement();
-    void setCallback(std::function<void(RawDataPtr)> cb) {
+    void publishSensor(std::vector<Imu>& imuList);
+    void onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg);
+    void setCallback(std::function<void(gaitEvent)> cb) {
         motor_callback_ = cb;
     }
     
@@ -25,5 +27,5 @@ private:
     lcm::LCM& lc_;
     Logger& logger_;
     bool isShutdown_;
-    std::function<void(RawDataPtr)> motor_callback_;
+    std::function<void(gaitEvent)> motor_callback_;
 };

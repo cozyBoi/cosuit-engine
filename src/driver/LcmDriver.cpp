@@ -1,5 +1,6 @@
 #include "LcmDriver.hpp"
 #include "LogDTO.hpp"
+#include <chrono>
 
 void LcmDriver::run(){
     while(isShutdown_){
@@ -7,12 +8,19 @@ void LcmDriver::run(){
     }
 }
 
-void LcmDriver::publishSensor(std::vector<Imu>& imuList, std::vector<Fsr> fsrList, std::vector<Dist> distList){
-
-    lc_.publish(SENSOR_CHANNEL, nullptr);
+void LcmDriver::publishSensor(std::vector<Imu>& imuList){
+    if(imuList.size() != 2) return;
+    sensor::lcm_imu sensor_data;
+    sensor_data.shank = imuList[0].to_lcm_msg();
+    sensor_data.thigh = imuList[1].to_lcm_msg();
+    sensor_data.timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::system_clock::now().time_since_epoch()).count();
+    lc_.publish(SENSOR_CHANNEL, &sensor_data);
 }
 
-void LcmDriver::onMessageJudgement(){
+void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg){
+    gaitEvent ge = gaitEvent::from_lcm_msg(*msg);
+    // motor_callback_(ge);
 }
 
 int LcmDriver::init(){
@@ -21,6 +29,7 @@ int LcmDriver::init(){
         logger_.log("lcm init failed");
         return false;
     }
+    lc_.subscribe(JUDGEMENT_RESULT, &this->onMessageJudgement, this);
 }
 
 void LcmDriver::deInit(){

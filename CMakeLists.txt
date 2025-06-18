@@ -25,6 +25,9 @@ include_directories(
     ${CMAKE_SOURCE_DIR}/include/util
     ${CMAKE_SOURCE_DIR}/include/driver
     ${CMAKE_SOURCE_DIR}/include/type
+    ${CMAKE_SOURCE_DIR}/include/lcm
+    ${CMAKE_SOURCE_DIR}/include/lcm/motor
+    ${CMAKE_SOURCE_DIR}/include/lcm/sensor
 )
 
 # 소스 파일
