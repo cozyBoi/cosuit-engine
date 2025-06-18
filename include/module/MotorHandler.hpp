@@ -37,4 +37,6 @@ private:
 
     std::string motor_type_;
     motorParams current_params_;
+    int left_motor_id_;
+    int right_motor_id_;
 };

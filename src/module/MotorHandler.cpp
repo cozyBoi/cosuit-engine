@@ -3,7 +3,6 @@
 #include "json.hpp"
 #include <iostream>
 #include <fstream>
-#include <vector>
 using json = nlohmann::json;
 
 MotorHandler::MotorHandler(CanDriver& canDriver, Logger& logger)
@@ -17,11 +16,13 @@ bool MotorHandler::init(std::string motorConfigPath){
     for (const auto &[key, val] : motorJson.items())
     {
         std::string keyStr = key;
-        if(keyStr == "MOTOR_IDS"){
-            std::vector<int> value = val;
-            for(auto& a : value){
-                printf("%d\n", a);
-            }
+        if(keyStr == "LEFT_MOTOR_ID"){
+            left_motor_id_ = val;
+            std::cout << left_motor_id_ << "\n";
+        }
+        else if(keyStr == "RIGHT_MOTOR_ID"){
+            right_motor_id_ = val;
+            std::cout << right_motor_id_ << "\n";
         }
         else if(keyStr == "MOTOR_TYPE"){
             motor_type_ = val;
