@@ -2,6 +2,7 @@
 #include "CanDriver.hpp"
 #include "LcmDriver.hpp"
 #include "SensorHandler.hpp"
+#include "MotorHandler.hpp"
 #include "Logger.hpp"
 
 int main(int argc, char **argv)
@@ -11,9 +12,11 @@ int main(int argc, char **argv)
     CanDriver canDriver(logger);
     LcmDriver lcmDriver(lc, logger);
     SensorHandler sensorHandler(lcmDriver, canDriver, logger);
+    MotorHandler motorHandler(canDriver, logger);
 
     lcmDriver.init();
     canDriver.init(argv[1]);
+    motorHandler.init(argv[2]);
     sensorHandler.init();
     
     std::thread canThread([&canDriver]() { canDriver.run(); });

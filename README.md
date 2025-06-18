@@ -13,7 +13,7 @@ sh setupCan.sh
 * main 프로그램 실행
 * 인터페이스 명 json을 매개변수로 넘김
 ```
-./build/cosuit_engine canInterface.json
+build/cosuit_engine json/canConfig.json json/motorConfig.json
 ```
 * 또 다른 쉘에서 AI model mock 프로그램 실행
 ```

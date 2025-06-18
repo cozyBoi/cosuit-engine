@@ -33,9 +33,8 @@ include_directories(
 # 소스 파일
 # main 함수 제외하고 추가 (gtest를 위함)
 file(GLOB SOURCES
-    # ${CMAKE_SOURCE_DIR}/src/module/*.cpp
-    ${CMAKE_SOURCE_DIR}/src/module/SensorHandler.cpp
-    ${CMAKE_SOURCE_DIR}/src/driver/*
+    ${CMAKE_SOURCE_DIR}/src/module/*.cpp
+    ${CMAKE_SOURCE_DIR}/src/driver/*.cpp
     ${CMAKE_SOURCE_DIR}/src/log/*.cpp
 )
 
