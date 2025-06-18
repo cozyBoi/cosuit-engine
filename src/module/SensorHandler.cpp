@@ -6,7 +6,6 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
     rawDataList_.insert(rawDataList_.end(), rawDataPtr->begin(), rawDataPtr->end());
     if(rawDataList_.size() >= PACKET_NUM){
         logger_.log("All packet arrived");
-        // TODO check checksum
         int i = 0;
         std::vector<Imu> imuList;
         std::vector<Fsr> fsrList;

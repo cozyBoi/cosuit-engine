@@ -2,6 +2,7 @@
 #pragma once
 #include <lcm/lcm-cpp.hpp>
 #include <vector>
+#include <atomic>
 #include "Logger.hpp"
 #include "SensorType.hpp"
 #include "GaitEventType.hpp"
@@ -26,6 +27,6 @@ public:
 private:
     lcm::LCM& lc_;
     Logger& logger_;
-    bool isShutdown_;
+    std::atomic<bool> isShutdown_;
     std::function<void(gaitEvent)> motor_callback_;
 };

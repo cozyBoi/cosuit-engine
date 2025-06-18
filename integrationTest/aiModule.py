@@ -1,29 +1,38 @@
 import time
 import lcm
-from send_4 import gait_phase
-from send_5 import ground_slope
+from motor import lcm_event
+from sensor import lcm_imu
+from sensor import imu_data
+import time
 
-def main():
-    lc = lcm.LCM()
+flag = True
 
-    # 모든 모듈 메시지 publish
-    gp = gait_phase()
-    gs = ground_slope()
-    
-    gp.timestamp = int(time.time() * 1_000_000) 
-    gp.isGround = 1
-    gp.isHS = 0
-    gp.isLeftFoot = 1
-    gp.isUp = 0
+def my_handler(channel, data):
+    global flag
+    msg = lcm_imu.decode(data)
+    print("Received message on channel \"%s\"" % channel)
+    print("   timestamp   = %s" % str(msg.timestamp))
+    print("   shank acc_x    = %s" % str(msg.shank.acc_x))
+    print("   thigh acc_x = %s" % str(msg.thigh.acc_x))
+    print("")
+    flag = False
+###
 
-    gs.timestamp = int(time.time() * 1_000_000)
-    gs.isGround = 1
-    gs.isUp = 0
+lc = lcm.LCM()
+subscription = lc.subscribe("SENSOR", my_handler)
 
-    lc.publish("GAIT_PHASE", gp.encode())
-    lc.publish("GROUND_SLOPE", gs.encode())
+while flag:
+    lc.handle()
 
-    print("[AI Module] send gait phase, ground slope success!")
+print("Sleep 0.09 sec")
+time.sleep(0.09)
+print("Wake up")
 
-if __name__ == "__main__":
-    main()
+pubData = lcm_event()
+pubData.event[0] = 1
+pubData.event[1] = 1
+pubData.event[2] = 1
+pubData.event[3] = 1
+
+lc.publish("JUDGEMENT_RESULT", pubData.encode())
+print("published!")

@@ -3,7 +3,7 @@
 #include <chrono>
 
 void LcmDriver::run(){
-    while(isShutdown_){
+    while(!isShutdown_){
         lc_.handle();
     }
 }
@@ -22,6 +22,7 @@ void LcmDriver::publishSensor(std::vector<Imu>& imuList){
 }
 
 void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg){
+    logger_.log("judgement event arrived!!");
     gaitEvent ge = gaitEvent::from_lcm_msg(*msg);
     // motor_callback_(ge);
 }
@@ -32,6 +33,7 @@ int LcmDriver::init(){
         logger_.log("lcm init failed");
         return false;
     }
+    isShutdown_ = false;
     lc_.subscribe(JUDGEMENT_RESULT, &LcmDriver::onMessageJudgement, this);
     return true;
 }
