@@ -93,15 +93,13 @@ void CanDriver::run()
         {
             int fd = events_[i].data.fd;
             int size = this->read(fd, buf);
-            if (size > 0)
-            {
-                logger_.log("can received..\n");
-                //TODO logger_.dump
-                for (int j = 0; j < buf.can_dlc; j++)
-                {
-                    printf("%x ", buf.data[j]);
-                }
-                printf("\n");
+            if(fd == motorFd_){
+                // motor
+                // TODO 인덱스 에러 감지
+                motor_id_to_promise[buf.can_id].set_value(std::move(buf));
+            }
+            else if (size > 0){
+                // sensor
                 RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
                 callback_(data);
             }
@@ -115,10 +113,10 @@ int CanDriver::read(int fd, struct can_frame &canMsg)
     return sizeof(canMsg);
 }
 
-bool CanDriver::write(int fd, int motor_id, unsigned char *canMsg)
+bool CanDriver::write(int fd, int canId, const unsigned char *canMsg)
 {
     struct can_frame frame;
-    frame.can_id = motor_id;
+    frame.can_id = canId;
     frame.can_dlc = CAN_FRAME_SIZE;
     memcpy(frame.data, canMsg, CAN_FRAME_SIZE);
 
@@ -127,9 +125,9 @@ bool CanDriver::write(int fd, int motor_id, unsigned char *canMsg)
     return size == sizeof(struct can_frame);
 }
 
-std::future<struct can_frame> CanDriver::writeMotor(int motor_id, unsigned char* canMsg){
-    write(motorFd_, motor_id, canMsg);
+std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned char* canMsg){
+    write(motorFd_, motorId, canMsg);
     std::promise<struct can_frame> p;
-    motor_id_to_promise[motor_id] = std::move(p);
+    motor_id_to_promise[motorId] = std::move(p);
     return p.get_future();
 }

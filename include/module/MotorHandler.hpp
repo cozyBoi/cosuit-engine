@@ -32,13 +32,18 @@ public:
 
     bool init(std::string motorConfigPath);
     void deInit();
+    motorState enableMotor(int motor_id);
+    motorState setZeroPosition(int motor_id);
 
 private:
     CanDriver& canDriver_;
     Logger& logger_;
 
-    motorState enableMotor(int motor_id);
-    motorState setZeroPosition(int motor_id);
+    motorState decodeCANFrame(const unsigned char* CAN_reply_msg, int can_id) const;
+    int float_to_uint(float x, float x_min, float x_max, int bits) const;
+    float uint_to_float(int x_int, float x_min, float x_max, int bits) const;
+
+    const double PI = 3.14159265359;
 
     std::string motor_type_;
     motorParams current_params_;
