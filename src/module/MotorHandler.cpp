@@ -1,245 +1,171 @@
 #include "MotorHandler.hpp"
 #include "CanDriver.hpp"
+#include "json.hpp"
+#include <iostream>
+#include <fstream>
+#include <chrono>
+#include <stdexcept>
+using json = nlohmann::json;
 
-MotorDriver::MotorDriver(const std::vector<int>&& motor_ids, CanDriver& canDriver, Logger& logger, MotorType motor_type)
-    : motor_type_(motor_type), motor_ids_(motor_ids), canDriver_(canDriver), logger_(logger){
-    switch (motor_type_)
+bool MotorHandler::init(std::string motorConfigPath){
+    std::ifstream motorConfigFile(motorConfigPath); // {"MOTOR_IDS" : [1, 2]}
+    json motorJson = json::parse(motorConfigFile);
+
+    for (const auto &[key, val] : motorJson.items())
     {
-    case MotorType::AK10_9:
-        std::cout << "Using Motor Type AK10-9" << std::endl;
-        current_params_ = AK10_9_params;
-        break;
-    case MotorType::AK80_8:
-        std::cout << "Using Motor Type AK80-8" << std::endl;
-        current_params_ = AK80_8_params;
-        break;
-    default:
-        logger_.err("Specified Motor Type Not Found!!");
+        std::string keyStr = key;
+        if(keyStr == "LEFT_MOTOR_ID"){
+            left_motor_id_ = val;
+            std::cout << left_motor_id_ << "\n";
+        }
+        else if(keyStr == "RIGHT_MOTOR_ID"){
+            right_motor_id_ = val;
+            std::cout << right_motor_id_ << "\n";
+        }
+        else if(keyStr == "MOTOR_TYPE"){
+            motor_type_ = val;
+            std::cout << motor_type_ << "\n";
+        }
     }
 
-    for (int motor_id : motor_ids_)
-        is_motor_enabled_[motor_id] = false;
-}
-
-bool MotorDriver::init(const std::vector<int>& motor_fds){
-    if(motor_fds.size() != motor_ids_.size()){
+    if(motor_type_ == "AK10_9"){
+        std::cout << "Using Motor Type AK10-9" << std::endl;
+        current_params_ = AK10_9_params;
+    }
+    else if(motor_type_ == "AK80_8"){
+        std::cout << "Using Motor Type AK80-8" << std::endl;
+        current_params_ = AK80_8_params;
+    }
+    else {
+        logger_.err("Specified Motor Type Not Found");
         return false;
     }
 
-    for(int i = 0; i < motor_fds.size(); i++){
-        motor_id_to_fd_[motor_ids_[i]] = motor_fds[i];
-    }
+    lcmDriver_.setCallback(
+        [&](gaitEvent ge){
+            this->control(ge);
+        }
+    );
 
-    enableMotor(motor_ids_);
+    enableMotor(left_motor_id_);
+    enableMotor(right_motor_id_);
+
+    is_motor_enabled_[left_motor_id_] = true;
+    is_motor_enabled_[right_motor_id_] = true;
 
     return true;
 }
 
-void MotorDriver::deInit(){
-    disableMotor(motor_ids_);
+void MotorHandler::deInit(){
+    disableMotor(left_motor_id_);
+    disableMotor(right_motor_id_);
+
+    is_motor_enabled_[left_motor_id_] = false;
+    is_motor_enabled_[right_motor_id_] = false;
 }
 
-std::map<int, motorState> MotorDriver::enableMotor(const std::vector<int> &enable_motor_ids)
-{
-    std::map<int, motorState> motor_state_map;
-
-    setZeroPosition(enable_motor_ids);
-    motorState state;
-    for (int motor_id : enable_motor_ids)
-    {
-        canDriver_.sendCANFrame(motor_id, motor_id_to_fd_[motor_id], motorEnableMsg);
-        usleep(motorReplyWaitTime);
-        if (canDriver_.receiveCANFrame(motor_id_to_fd_[motor_id], CAN_reply_msg_))
-        {
-            state = decodeCANFrame(CAN_reply_msg_);
-            is_motor_enabled_[motor_id] = true;
-        }
-        else
-        {
-            logger_.err("MotorDriver::enableMotor() Unable to Receive CAN Reply.");
-        }
-
-        if (motor_id != state.motor_id)
-            logger_.err(
-                "MotorDriver::enableMotor() Received message does not have the same "
-                "motor id!!");
-
-        motor_state_map[motor_id] = state;
+void MotorHandler::control(gaitEvent ge){
+    motorCommand command;
+    if(ge.gp == gaitPhase::HEEL_STRIKE){
+        command = active;
+        logger_.log("HS event!");
     }
-    return motor_state_map;
-}
-
-std::map<int, motorState> MotorDriver::disableMotor(const std::vector<int> &disable_motor_ids)
-{
-    std::map<int, motorState> motor_state_map;
-
-    motorState state;
-    for (int motor_id : disable_motor_ids)
-    {
-
-        encodeCANFrame(zeroCmdStruct, CAN_msg_);
-        canDriver_.sendCANFrame(motor_id, motor_id_to_fd_[motor_id], CAN_msg_);
-        usleep(motorReplyWaitTime);
-
-        if (canDriver_.receiveCANFrame(motor_id_to_fd_[motor_id], CAN_reply_msg_))
-        {
-            state = decodeCANFrame(CAN_reply_msg_);
-        }
-        else
-        {
-            logger_.err("MotorDriver::disableMotor() Unable to Receive CAN Reply.");
-        }
-
-        canDriver_.sendCANFrame(motor_id, motor_id_to_fd_[motor_id], motorDisableMsg);
-        usleep(motorReplyWaitTime);
-        if (canDriver_.receiveCANFrame(motor_id_to_fd_[motor_id], CAN_reply_msg_))
-        {
-            state = decodeCANFrame(CAN_reply_msg_);
-            is_motor_enabled_[motor_id] = false;
-        }
-        else
-        {
-            logger_.err("MotorDriver::disableMotor() Unable to Receive CAN Reply.");
-        }
-
-        if (motor_id != state.motor_id)
-            logger_.err(
-                "MotorDriver::disableMotor() Received message does not have the same "
-                "motor id!!");
-
-        motor_state_map[motor_id] = state;
+    else if(ge.gp == gaitPhase::TOE_OFF){
+        command = deactive;
+        logger_.log("TO event!");
     }
-    return motor_state_map;
-}
-
-std::map<int, motorState> MotorDriver::setZeroPosition(const std::vector<int> &zero_motor_ids)
-{
-    std::map<int, motorState> motor_state_map;
-
-    motorState state;
-    for (int motor_id : zero_motor_ids)
-    {
-        canDriver_.sendCANFrame(motor_id, motor_id_to_fd_[motor_id], motorSetZeroPositionMsg);
-        usleep(motorReplyWaitTime);
-        if (canDriver_.receiveCANFrame(motor_id_to_fd_[motor_id], CAN_reply_msg_))
-        {
-            state = decodeCANFrame(CAN_reply_msg_);
-            motor_state_map[motor_id] = state;
-        }
-        else
-        {
-            logger_.err("MotorDriver::setZeroPosition() Unable to Receive CAN Reply.");
-        }
-
-        while (state.position > (1 * (pi / 180)))
-        {
-            canDriver_.sendCANFrame(motor_id, motor_id_to_fd_[motor_id], motorSetZeroPositionMsg);
-            usleep(motorReplyWaitTime);
-            if (canDriver_.receiveCANFrame(motor_id_to_fd_[motor_id], CAN_reply_msg_))
-            {
-                state = decodeCANFrame(CAN_reply_msg_);
-                motor_state_map[motor_id] = state;
-            }
-            else
-            {
-                logger_.err("MotorDriver::setZeroPosition() Unable to Receive CAN Reply.");
-            }
-        }
+    else{
+        logger_.err("unknown gait phase");
     }
-    return motor_state_map;
+
+    if(ge.ls == legSide::LEFT){
+        logger_.log("left event!");
+        sendDegreeCommand(left_motor_id_, command);
+    }
+    else if(ge.ls == legSide::RIGHT){
+        logger_.log("right event!");
+        sendDegreeCommand(right_motor_id_, command);
+    }
+    else{
+         logger_.err("unknown leg size");
+    }
 }
 
-std::map<int, motorState> MotorDriver::sendRadCommand(
-    const std::map<int, motorCommand> &motor_rad_commands)
+motorState MotorHandler::writeAndWait(int motor_id, const unsigned char* msg){
+    motorState state;
+    std::future<struct can_frame> futureResponse = canDriver_.writeMotor(motor_id, msg);
+    if (futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS)) == std::future_status::ready) {
+        struct can_frame response = futureResponse.get();
+        state = decodeCANFrame(response.data, motor_id);
+    }
+    else{
+        logger_.err("Timeout while waiting for motor " + std::to_string(motor_id));
+        throw std::runtime_error("motor response timeout"); //TODO make custom error
+    }
+    return state;
+}
+
+motorState MotorHandler::enableMotor(int motor_id){
+    setZeroPosition(motor_id);
+    motorState state = writeAndWait(motor_id, motorEnableMsg);
+    return state;
+}
+
+motorState MotorHandler::disableMotor(int motor_id)
 {
     motorState state;
-    std::map<int, motorState> motor_state_map;
+    unsigned char CAN_msg[8];
 
-    for (const std::pair<int, motorCommand> &command_pair : motor_rad_commands)
-    {
-        int cmd_motor_id = command_pair.first;
-        const motorCommand &cmd_to_send = command_pair.second;
+    encodeCANFrame(zeroCmdStruct, CAN_msg);
+    state = writeAndWait(motor_id, CAN_msg);
 
-        encodeCANFrame(cmd_to_send, this->CAN_msg_);
-
-        canDriver_.sendCANFrame(cmd_motor_id, motor_id_to_fd_[cmd_motor_id], CAN_msg_);
-        usleep(motorReplyWaitTime);
-        if (canDriver_.receiveCANFrame(motor_id_to_fd_[cmd_motor_id], CAN_reply_msg_))
-        {
-            state = decodeCANFrame(CAN_reply_msg_);
-            motor_state_map[0] = state;
-            // return state;
-        }
-        else
-        {
-            logger_.err("MotorDriver::sendRadCommand() Unable to Receive CAN Reply.");
-        }
-    }
-
-    return motor_state_map;
-}
-
-std::map<int, motorState> MotorDriver::sendDegreeCommand(
-    const std::map<int, motorCommand> &motor_deg_commands)
-{
-    std::map<int, motorCommand> motor_rad_commands = motor_deg_commands;
-
-    for (auto &command_pair : motor_rad_commands)
-    {
-        command_pair.second.p_des *= (pi / 180);
-        command_pair.second.v_des *= (pi / 180);
-    }
-
-    std::map<int, motorState> motor_rad_state =
-        sendRadCommand(motor_rad_commands);
-    std::map<int, motorState> motor_deg_state;
-    for (std::pair<int, motorState> command_pair : motor_rad_state)
-    {
-        int motor_id = command_pair.first;
-        motorState rad_state = command_pair.second;
-        rad_state.position *= (180 / pi);
-        motor_deg_state[motor_id] = rad_state;
-    }
-
-    return motor_deg_state;
-}
-
-const motorParams &MotorDriver::getMotorParams() const
-{
-    return current_params_;
-}
-
-void MotorDriver::setMotorParams(const motorParams &new_params)
-{
-    current_params_ = new_params;
-}
-
-motorState MotorDriver::decodeCANFrame(
-    const unsigned char *CAN_reply_msg) const
-{
-    // unpack ints from can buffer
-    int id = CAN_reply_msg[0];
-    int p_int = (CAN_reply_msg[1] << 8) | CAN_reply_msg[2];
-    int v_int = (CAN_reply_msg[3] << 4) | (CAN_reply_msg[4] >> 4);
-    int i_int = ((CAN_reply_msg[4] & 0xF) << 8) | CAN_reply_msg[5];
-    // convert unsigned ints to floats
-    float p =
-        uint_to_float(p_int, current_params_.P_MIN, current_params_.P_MAX, 16);
-    float v =
-        uint_to_float(v_int, current_params_.V_MIN, current_params_.V_MAX, 12);
-    float i = uint_to_float(i_int, -current_params_.T_MAX, current_params_.T_MAX,
-                            12); // here -T_MAX, in encode T_MIN
-
-    motorState state{.motor_id = id,
-                     .position = p * current_params_.AXIS_DIRECTION,
-                     .velocity = v * current_params_.AXIS_DIRECTION,
-                     .torque = i * current_params_.AXIS_DIRECTION};
+    state = writeAndWait(motor_id, motorDisableMsg);
 
     return state;
 }
 
-void MotorDriver::encodeCANFrame(const motorCommand &cmd_to_send,
-                                 unsigned char *CAN_msg) const
+motorState MotorHandler::setZeroPosition(int motor_id){
+    motorState state;
+
+    state = writeAndWait(motor_id, motorSetZeroPositionMsg);
+
+    int retry = 0;
+    while (state.position > (1 * (PI / 180)))
+    {
+        state = writeAndWait(motor_id, motorSetZeroPositionMsg);
+        if(++retry > MAX_ZERO_RETRY){
+            logger_.err("motor zero pos alginment fail");
+            break;
+            // throw std::runtime_error("motor zero pos fail"); //TODO make custom error
+        }
+    }
+    return state;
+}
+
+
+motorState MotorHandler::sendRadCommand(int motor_id, motorCommand motor_rad_command) {
+    motorState state;
+    unsigned char CAN_msg[8];
+
+    encodeCANFrame(motor_rad_command, CAN_msg);
+
+    state = writeAndWait(motor_id, CAN_msg);
+
+    return state;
+}
+
+motorState MotorHandler::sendDegreeCommand(int motor_id, motorCommand motor_deg_command)
+{
+    motor_deg_command.p_des *= (PI / 180);
+    motor_deg_command.v_des *= (PI / 180);
+
+    motorState motor_rad_state = sendRadCommand(motor_id, motor_deg_command);
+    motor_rad_state.position *= (180 / PI);
+
+    return motor_rad_state;
+}
+
+void MotorHandler::encodeCANFrame(const motorCommand &cmd_to_send, unsigned char *CAN_msg) const
 {
     float p_des = cmd_to_send.p_des * current_params_.AXIS_DIRECTION;
     float v_des = cmd_to_send.v_des * current_params_.AXIS_DIRECTION;
@@ -277,17 +203,36 @@ void MotorDriver::encodeCANFrame(const motorCommand &cmd_to_send,
     CAN_msg[7] = t_int & 0xff;
 }
 
-int MotorDriver::float_to_uint(float x, float x_min, float x_max,
-                               int bits) const
-{
+motorState MotorHandler::decodeCANFrame(const unsigned char *CAN_reply_msg, int can_id) const {
+    // unpack ints from can buffer
+    int id = can_id;
+    int p_int = (CAN_reply_msg[1] << 8) | CAN_reply_msg[2];
+    int v_int = (CAN_reply_msg[3] << 4) | (CAN_reply_msg[4] >> 4);
+    int i_int = ((CAN_reply_msg[4] & 0xF) << 8) | CAN_reply_msg[5];
+    // convert unsigned ints to floats
+    float p =
+        uint_to_float(p_int, current_params_.P_MIN, current_params_.P_MAX, 16);
+    float v =
+        uint_to_float(v_int, current_params_.V_MIN, current_params_.V_MAX, 12);
+    float i = uint_to_float(i_int, -current_params_.T_MAX, current_params_.T_MAX,
+                            12); // here -T_MAX, in encode T_MIN
+
+    motorState state{.motor_id = id,
+                     .position = p * current_params_.AXIS_DIRECTION,
+                     .velocity = v * current_params_.AXIS_DIRECTION,
+                     .torque = i * current_params_.AXIS_DIRECTION};
+
+    return state;
+}
+
+int MotorHandler::float_to_uint(float x, float x_min, float x_max, int bits) const{
     /// Converts a float to an unsigned int, given range and number of bits ///
     float span = x_max - x_min;
     float offset = x_min;
     return (int)((x - offset) * ((float)((1 << bits) - 1)) / span);
 }
 
-float MotorDriver::uint_to_float(int x_int, float x_min, float x_max,
-                                 int bits) const
+float MotorHandler::uint_to_float(int x_int, float x_min, float x_max, int bits) const
 {
     /// converts unsigned int to float, given range and number of bits ///
     float span = x_max - x_min;

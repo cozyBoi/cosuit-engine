@@ -1,0 +1,5 @@
+{
+    "LEFT_MOTOR_ID" : 1,
+    "RIGHT_MOTOR_ID" : 2,
+    "MOTOR_TYPE" : "AK80_8"
+}

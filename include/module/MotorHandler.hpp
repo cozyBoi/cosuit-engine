@@ -11,7 +11,11 @@
 
 #include "MotorType.hpp"
 #include "CanDriver.hpp"
+#include "LcmDriver.hpp"
 #include "Logger.hpp"
+
+#define MOTOR_TIMEOUT_MS 200
+#define MAX_ZERO_RETRY 10
 
 enum MOTOR_MSG_TYPE
 {
@@ -25,44 +29,52 @@ enum MOTOR_MSG_TYPE
 
 class MotorHandler{
 public:
-    MotorHandler(const std::vector<int>&& motor_ids, CanDriver& canDriver, Logger& logger, MotorType motor_type);
+    MotorHandler(CanDriver& canDriver, LcmDriver& lcmDriver, Logger& logger)
+    : canDriver_(canDriver), lcmDriver_(lcmDriver), logger_(logger){
+}
     ~MotorHandler() = default;
 
-    bool init(const std::vector<int> &motor_fds);
+    bool init(std::string motorConfigPath);
     void deInit();
-
-    std::map<int, motorState> disableMotor(const std::vector<int> &disable_motor_ids);
-    std::map<int, motorState> enableMotor(const std::vector<int> &enable_motor_ids);
-    std::map<int, motorState> setZeroPosition(const std::vector<int> &zero_motor_ids);
-    std::map<int, motorState> sendRadCommand(const std::map<int, motorCommand> &);
-    std::map<int, motorState> sendDegreeCommand(const std::map<int, motorCommand> &);
-
-    const motorParams &getMotorParams() const;
-    void setMotorParams(const motorParams &new_params);
-
-    unsigned int motorReplyWaitTime = 50;
+    motorState enableMotor(int motor_id);
+    motorState disableMotor(int motor_id);
+    motorState setZeroPosition(int motor_id);
+    motorState sendRadCommand(int, motorCommand);
+    motorState sendDegreeCommand(int, motorCommand);
+    void control(gaitEvent ge);
 
 private:
-    motorState decodeCANFrame(const unsigned char *CAN_reply_msg) const;
-    void encodeCANFrame(const motorCommand &cmd_to_send,
-                        unsigned char *CAN_msg) const;
+    CanDriver& canDriver_;
+    LcmDriver& lcmDriver_;
+    Logger& logger_;
 
+    motorState decodeCANFrame(const unsigned char* CAN_reply_msg, int can_id) const;
+    motorState writeAndWait(int motor_id, const unsigned char* msg);
+    void encodeCANFrame(const motorCommand& cmd_to_send, unsigned char* CAN_msg) const;
     int float_to_uint(float x, float x_min, float x_max, int bits) const;
     float uint_to_float(int x_int, float x_min, float x_max, int bits) const;
 
-    CanDriver& canDriver_;
-    Logger& logger_;
+    const double PI = 3.14159265359;
 
-    MotorType motor_type_;
+    std::string motor_type_;
     motorParams current_params_;
+    std::unordered_map<int, bool> is_motor_enabled_;
+    int left_motor_id_;
+    int right_motor_id_;
+    
+    motorCommand active = {
+        .p_des = 0.5,
+        .v_des = 1.0,
+        .kp = 10.0,
+        .kd = 1.0,
+        .tau_ff = 0.0
+    };
 
-    const std::vector<int> motor_ids_;
-    std::unordered_map<int, int> motor_id_to_fd_;
-    std::map<int, bool> is_motor_enabled_;
-
-    // Pre-allocate memory for CAN messages which are overwritten by functions.
-    unsigned char CAN_msg_[8];
-    unsigned char CAN_reply_msg_[8];
-
-    const double pi = 3.14159265359;
+    motorCommand deactive = {
+        .p_des = 0.1,
+        .v_des = 1.0,
+        .kp = 5.0,
+        .kd = 0.5,
+        .tau_ff = 0.2
+    };
 };
