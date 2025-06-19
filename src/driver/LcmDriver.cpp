@@ -24,7 +24,7 @@ void LcmDriver::publishSensor(std::vector<Imu>& imuList){
 void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg){
     logger_.log("judgement event arrived!!");
     gaitEvent ge = gaitEvent::from_lcm_msg(*msg);
-    // motor_callback_(ge);
+    motor_callback_(ge);
 }
 
 int LcmDriver::init(){

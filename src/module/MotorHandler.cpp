@@ -7,10 +7,6 @@
 #include <stdexcept>
 using json = nlohmann::json;
 
-MotorHandler::MotorHandler(CanDriver& canDriver, Logger& logger)
-    : canDriver_(canDriver), logger_(logger){
-}
-
 bool MotorHandler::init(std::string motorConfigPath){
     std::ifstream motorConfigFile(motorConfigPath); // {"MOTOR_IDS" : [1, 2]}
     json motorJson = json::parse(motorConfigFile);
@@ -45,6 +41,12 @@ bool MotorHandler::init(std::string motorConfigPath){
         return false;
     }
 
+    lcmDriver_.setCallback(
+        [&](gaitEvent ge){
+            this->control(ge);
+        }
+    );
+
     enableMotor(left_motor_id_);
     enableMotor(right_motor_id_);
 
@@ -60,6 +62,29 @@ void MotorHandler::deInit(){
 
     is_motor_enabled_[left_motor_id_] = false;
     is_motor_enabled_[right_motor_id_] = false;
+}
+
+void MotorHandler::control(gaitEvent ge){
+    motorCommand command;
+    if(ge.gp == gaitPhase::HEEL_STRIKE){
+        command = active;
+    }
+    else if(ge.gp == gaitPhase::TOE_OFF){
+        command = deactive;
+    }
+    else{
+        logger_.err("unknown gait phase");
+    }
+
+    if(ge.ls == legSide::LEFT){
+        sendDegreeCommand(left_motor_id_, command);
+    }
+    else if(ge.ls == legSide::RIGHT){
+        sendDegreeCommand(right_motor_id_, command);
+    }
+    else{
+         logger_.err("unknown leg size");
+    }
 }
 
 motorState MotorHandler::writeAndWait(int motor_id, const unsigned char* msg){
@@ -200,7 +225,6 @@ motorState MotorHandler::decodeCANFrame(const unsigned char *CAN_reply_msg, int 
 
     return state;
 }
-
 
 int MotorHandler::float_to_uint(float x, float x_min, float x_max, int bits) const{
     /// Converts a float to an unsigned int, given range and number of bits ///

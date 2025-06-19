@@ -11,6 +11,7 @@
 
 #include "MotorType.hpp"
 #include "CanDriver.hpp"
+#include "LcmDriver.hpp"
 #include "Logger.hpp"
 
 #define MOTOR_TIMEOUT_MS 50
@@ -28,7 +29,9 @@ enum MOTOR_MSG_TYPE
 
 class MotorHandler{
 public:
-    MotorHandler(CanDriver& canDriver, Logger& logger);
+    MotorHandler(CanDriver& canDriver, LcmDriver& lcmDriver, Logger& logger)
+    : canDriver_(canDriver), lcmDriver_(lcmDriver), logger_(logger){
+}
     ~MotorHandler() = default;
 
     bool init(std::string motorConfigPath);
@@ -38,9 +41,11 @@ public:
     motorState setZeroPosition(int motor_id);
     motorState sendRadCommand(int, motorCommand);
     motorState sendDegreeCommand(int, motorCommand);
+    void control(gaitEvent ge);
 
 private:
     CanDriver& canDriver_;
+    LcmDriver& lcmDriver_;
     Logger& logger_;
 
     motorState decodeCANFrame(const unsigned char* CAN_reply_msg, int can_id) const;
@@ -56,4 +61,20 @@ private:
     std::unordered_map<int, bool> is_motor_enabled_;
     int left_motor_id_;
     int right_motor_id_;
+    
+    motorCommand active = {
+        .p_des = 0.5,
+        .v_des = 1.0,
+        .kp = 10.0,
+        .kd = 1.0,
+        .tau_ff = 0.0
+    };
+
+    motorCommand deactive = {
+        .p_des = 0.1,
+        .v_des = 1.0,
+        .kp = 5.0,
+        .kd = 0.5,
+        .tau_ff = 0.2
+    };
 };

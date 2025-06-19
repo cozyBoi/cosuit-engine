@@ -12,7 +12,7 @@ int main(int argc, char **argv)
     CanDriver canDriver(logger);
     LcmDriver lcmDriver(lc, logger);
     SensorHandler sensorHandler(lcmDriver, canDriver, logger);
-    MotorHandler motorHandler(canDriver, logger);
+    MotorHandler motorHandler(canDriver, lcmDriver, logger);
 
     lcmDriver.init();
     canDriver.init(argv[1]);
