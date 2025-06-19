@@ -13,7 +13,8 @@
 #include "CanDriver.hpp"
 #include "Logger.hpp"
 
-#define MOTOR_TIMEOUT 50
+#define MOTOR_TIMEOUT_MS 50
+#define MAX_ZERO_RETRY 10
 
 enum MOTOR_MSG_TYPE
 {
@@ -33,13 +34,18 @@ public:
     bool init(std::string motorConfigPath);
     void deInit();
     motorState enableMotor(int motor_id);
+    motorState disableMotor(int motor_id);
     motorState setZeroPosition(int motor_id);
+    motorState sendRadCommand(int, motorCommand);
+    motorState sendDegreeCommand(int, motorCommand);
 
 private:
     CanDriver& canDriver_;
     Logger& logger_;
 
     motorState decodeCANFrame(const unsigned char* CAN_reply_msg, int can_id) const;
+    motorState writeAndWait(int motor_id, const unsigned char* msg);
+    void encodeCANFrame(const motorCommand& cmd_to_send, unsigned char* CAN_msg) const;
     int float_to_uint(float x, float x_min, float x_max, int bits) const;
     float uint_to_float(int x_int, float x_min, float x_max, int bits) const;
 
