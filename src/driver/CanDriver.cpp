@@ -98,6 +98,7 @@ void CanDriver::run()
             if(fd == motorFd_){
                 // motor
                 // TODO 인덱스 에러 감지
+                printf("get motor's state response!\n");
                 motor_id_to_promise[buf.can_id].set_value(std::move(buf));
             }
             else if (size > 0){
