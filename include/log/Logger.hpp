@@ -11,6 +11,7 @@ class Logger {
 public:
     void err(ENGINE_ERROR::ErrorCode code);
     void log(const char* msg);
+    void log(std::string msg);
     void err(const char* msg);
     void err(std::string msg);
 private:

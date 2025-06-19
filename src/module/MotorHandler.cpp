@@ -102,7 +102,6 @@ motorState MotorHandler::writeAndWait(int motor_id, const unsigned char* msg){
         logger_.err("Timeout while waiting for motor " + std::to_string(motor_id));
         throw std::runtime_error("motor response timeout"); //TODO make custom error
     }
-
     return state;
 }
 
@@ -136,7 +135,8 @@ motorState MotorHandler::setZeroPosition(int motor_id){
         state = writeAndWait(motor_id, motorSetZeroPositionMsg);
         if(++retry > MAX_ZERO_RETRY){
             logger_.err("motor zero pos alginment fail");
-            throw std::runtime_error("motor zero pos fail"); //TODO make custom error
+            break;
+            // throw std::runtime_error("motor zero pos fail"); //TODO make custom error
         }
     }
     return state;
@@ -205,12 +205,7 @@ void MotorHandler::encodeCANFrame(const motorCommand &cmd_to_send, unsigned char
 
 motorState MotorHandler::decodeCANFrame(const unsigned char *CAN_reply_msg, int can_id) const {
     // unpack ints from can buffer
-
-    int id = CAN_reply_msg[0];
-    if (id != can_id) {
-       logger_.err("mismatched motor_id in response");
-       // throw or log only
-    }
+    int id = can_id;
     int p_int = (CAN_reply_msg[1] << 8) | CAN_reply_msg[2];
     int v_int = (CAN_reply_msg[3] << 4) | (CAN_reply_msg[4] >> 4);
     int i_int = ((CAN_reply_msg[4] & 0xF) << 8) | CAN_reply_msg[5];

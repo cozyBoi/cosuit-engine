@@ -13,6 +13,10 @@ void Logger::log(const char* msg){
     std::cout << "[LOG]: "  << msg << "\n";
 }
 
+void Logger::log(std::string msg){
+    std::cout << "[LOG]: "  << msg << "\n";
+}
+
 void Logger::err(const char* msg){
     std::cout << "[ERR]: "  << msg << "\n";
 }

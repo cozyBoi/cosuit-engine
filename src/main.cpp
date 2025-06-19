@@ -1,3 +1,5 @@
+#include <atomic>
+#include <csignal>
 #include <thread>
 #include "CanDriver.hpp"
 #include "LcmDriver.hpp"
@@ -5,8 +7,7 @@
 #include "MotorHandler.hpp"
 #include "Logger.hpp"
 
-int main(int argc, char **argv)
-{
+int main(int argc, char **argv){
     lcm::LCM lc;
     Logger logger;
     CanDriver canDriver(logger);
@@ -16,13 +17,15 @@ int main(int argc, char **argv)
 
     lcmDriver.init();
     canDriver.init(argv[1]);
-    motorHandler.init(argv[2]);
-    sensorHandler.init();
     
-    std::thread canThread([&canDriver]() { canDriver.run(); });
     std::thread lcmThread([&lcmDriver]() { lcmDriver.run(); });
+    std::thread canThread([&canDriver]() { canDriver.run(); });
+
+    sensorHandler.init();
+    motorHandler.init(argv[2]);
 
     canThread.join();
+    lcmThread.join();
 
     canDriver.deinit();
     lcmDriver.deInit();

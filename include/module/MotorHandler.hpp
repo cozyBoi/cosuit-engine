@@ -14,7 +14,7 @@
 #include "LcmDriver.hpp"
 #include "Logger.hpp"
 
-#define MOTOR_TIMEOUT_MS 50
+#define MOTOR_TIMEOUT_MS 200
 #define MAX_ZERO_RETRY 10
 
 enum MOTOR_MSG_TYPE
