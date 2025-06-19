@@ -128,6 +128,7 @@ bool CanDriver::write(int fd, int canId, const unsigned char *canMsg)
 std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned char* canMsg){
     write(motorFd_, motorId, canMsg);
     std::promise<struct can_frame> p;
+    std::future<struct can_frame> f = p.get_future();
     motor_id_to_promise[motorId] = std::move(p);
-    return p.get_future();
+    return f;
 }

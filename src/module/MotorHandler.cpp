@@ -68,18 +68,22 @@ void MotorHandler::control(gaitEvent ge){
     motorCommand command;
     if(ge.gp == gaitPhase::HEEL_STRIKE){
         command = active;
+        logger_.log("HS event!");
     }
     else if(ge.gp == gaitPhase::TOE_OFF){
         command = deactive;
+        logger_.log("TO event!");
     }
     else{
         logger_.err("unknown gait phase");
     }
 
     if(ge.ls == legSide::LEFT){
+        logger_.log("left event!");
         sendDegreeCommand(left_motor_id_, command);
     }
     else if(ge.ls == legSide::RIGHT){
+        logger_.log("right event!");
         sendDegreeCommand(right_motor_id_, command);
     }
     else{
