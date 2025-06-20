@@ -7,14 +7,10 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
     if(rawDataList_.size() >= PACKET_NUM){
         logger_.log("All packet arrived");
         int i = 0;
-        std::vector<Imu> imuList;
-        std::vector<Fsr> fsrList;
-        std::vector<Dist> distList;
-        parseImuAndPush(imuList, i);
-        parseFsrAndPush(fsrList, i);
-        parseDistAndPush(distList, i);
+        std::vector<Imu> imuList = parseImu(rawDataList_, i);
+        std::vector<Fsr> fsrList = parseFsr(rawDataList_, i);
+        std::vector<Dist> distList = parseDist(rawDataList_, i);
         if(!isValidData(i)){
-            // log
             logger_.log("invalid data!");
             return;
         }
@@ -38,39 +34,45 @@ int SensorHandler::combine(unsigned char msb, unsigned char lsb){
     return combined;
 }
 
-void SensorHandler::parseImuAndPush(std::vector<Imu>& imuList, int& idx){
+std::vector<Imu> SensorHandler::parseImu(const RawData& rawDataList, int& idx){
+    std::vector<Imu> imuList;
     for(int i = 0; i < IMU_NUM; i++){
         Imu it;
-        it.acc_x = static_cast<float>(combinePair(rawDataList_, idx)) * 0.0098;
-        it.acc_y = static_cast<float>(combinePair(rawDataList_, idx)) * 0.0098;
-        it.acc_z = static_cast<float>(combinePair(rawDataList_, idx)) * 0.0098;
-        it.roll = static_cast<float>(combinePair(rawDataList_, idx)) / 100;
-        it.pitch = static_cast<float>(combinePair(rawDataList_, idx)) / 100;
-        it.yaw = static_cast<float>(combinePair(rawDataList_, idx)) / 100;
-        it.gyro_x = static_cast<float>(combinePair(rawDataList_, idx)) / 10;
-        it.gyro_y = static_cast<float>(combinePair(rawDataList_, idx)) / 10;
-        it.gyro_z = static_cast<float>(combinePair(rawDataList_, idx)) / 10;
+        it.acc_x = static_cast<float>(combinePair(rawDataList, idx)) * 0.0098;
+        it.acc_y = static_cast<float>(combinePair(rawDataList, idx)) * 0.0098;
+        it.acc_z = static_cast<float>(combinePair(rawDataList, idx)) * 0.0098;
+        it.roll = static_cast<float>(combinePair(rawDataList, idx)) / 100;
+        it.pitch = static_cast<float>(combinePair(rawDataList, idx)) / 100;
+        it.yaw = static_cast<float>(combinePair(rawDataList, idx)) / 100;
+        it.gyro_x = static_cast<float>(combinePair(rawDataList, idx)) / 10;
+        it.gyro_y = static_cast<float>(combinePair(rawDataList, idx)) / 10;
+        it.gyro_z = static_cast<float>(combinePair(rawDataList, idx)) / 10;
 
         imuList.push_back(it);
     }
+    return imuList;
 }
 
-void SensorHandler::parseFsrAndPush(std::vector<Fsr>& fsrList, int& idx){
+std::vector<Fsr> SensorHandler::parseFsr(const RawData& rawDataList, int& idx){
+    std::vector<Fsr> fsrList;
     for(int i = 0; i < FSR_NUM; i++){
         Fsr f;
-        f.value = static_cast<float>(combinePair(rawDataList_, idx));
+        f.value = static_cast<float>(combinePair(rawDataList, idx));
 
         fsrList.push_back(f);
     }
+    return fsrList;
 }
 
-void SensorHandler::parseDistAndPush(std::vector<Dist>& distList, int& idx){
+std::vector<Dist> SensorHandler::parseDist(const RawData& rawDataList, int& idx){
+    std::vector<Dist> distList;
     for(int i = 0; i < DIST_NUM; i++){
         Dist d;
-        d.value = static_cast<float>(combinePair(rawDataList_, idx));
+        d.value = static_cast<float>(combinePair(rawDataList, idx));
 
         distList.push_back(d);
     }
+    return distList;
 }
 
 bool SensorHandler::isValidData(int checkSumIdx){

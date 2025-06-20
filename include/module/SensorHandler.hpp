@@ -19,9 +19,9 @@ public:
     bool deInit();
     int combinePair(const RawData& data, int& idx);
     int combine(unsigned char msb, unsigned char lsb);
-    void parseImuAndPush(std::vector<Imu>& imuList, int& idx);
-    void parseFsrAndPush(std::vector<Fsr>& fsrList, int& idx);
-    void parseDistAndPush(std::vector<Dist>& distList, int& idx);
+    std::vector<Imu> parseImu(const RawData& rawDataList, int& idx);
+    std::vector<Fsr> parseFsr(const RawData& rawDataList, int& idx);
+    std::vector<Dist> parseDist(const RawData& rawDataList, int& idx);
     bool isValidData(int checkSumIdx);
 
 private:

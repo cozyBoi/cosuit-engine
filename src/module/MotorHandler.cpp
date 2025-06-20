@@ -8,38 +8,19 @@
 using json = nlohmann::json;
 
 bool MotorHandler::init(std::string motorConfigPath){
-    std::ifstream motorConfigFile(motorConfigPath); // {"MOTOR_IDS" : [1, 2]}
+    std::ifstream motorConfigFile(motorConfigPath);
     json motorJson = json::parse(motorConfigFile);
-
-    for (const auto &[key, val] : motorJson.items())
-    {
-        std::string keyStr = key;
-        if(keyStr == "LEFT_MOTOR_ID"){
-            left_motor_id_ = val;
-            std::cout << left_motor_id_ << "\n";
-        }
-        else if(keyStr == "RIGHT_MOTOR_ID"){
-            right_motor_id_ = val;
-            std::cout << right_motor_id_ << "\n";
-        }
-        else if(keyStr == "MOTOR_TYPE"){
-            motor_type_ = val;
-            std::cout << motor_type_ << "\n";
-        }
-    }
-
-    if(motor_type_ == "AK10_9"){
-        std::cout << "Using Motor Type AK10-9" << std::endl;
-        current_params_ = AK10_9_params;
-    }
-    else if(motor_type_ == "AK80_8"){
-        std::cout << "Using Motor Type AK80-8" << std::endl;
-        current_params_ = AK80_8_params;
-    }
-    else {
-        logger_.err("Specified Motor Type Not Found");
+    if(!config_.parse(motorJson)){
+        logger_.err("fail to parse motor config");
         return false;
     }
+
+    left_motor_id_ = config_.left_motor_id;
+    right_motor_id_ = config_.right_motor_id;
+    motor_type_ = config_.motor_type;
+    current_params_ = config_.current_params;
+    MOTOR_TIMEOUT_MS = config_.timeout_ms;
+    MAX_ZERO_RETRY = config_.max_zero_retry;
 
     lcmDriver_.setCallback(
         [&](gaitEvent ge){
@@ -67,15 +48,16 @@ void MotorHandler::deInit(){
 void MotorHandler::control(gaitEvent ge){
     motorCommand command;
     if(ge.gp == gaitPhase::HEEL_STRIKE){
-        command = active;
+        command = config_.activeCmd;
         logger_.log("HS event!");
     }
     else if(ge.gp == gaitPhase::TOE_OFF){
-        command = deactive;
+        command = config_.deactiveCmd;
         logger_.log("TO event!");
     }
     else{
         logger_.err("unknown gait phase");
+        return;
     }
 
     if(ge.ls == legSide::LEFT){
@@ -88,6 +70,7 @@ void MotorHandler::control(gaitEvent ge){
     }
     else{
          logger_.err("unknown leg size");
+         return;
     }
 }
 
