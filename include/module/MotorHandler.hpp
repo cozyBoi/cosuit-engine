@@ -10,12 +10,10 @@
 #include <unordered_map>
 
 #include "MotorType.hpp"
+#include "MotorConfigType.hpp"
 #include "CanDriver.hpp"
 #include "LcmDriver.hpp"
 #include "Logger.hpp"
-
-#define MOTOR_TIMEOUT_MS 200
-#define MAX_ZERO_RETRY 10
 
 enum MOTOR_MSG_TYPE
 {
@@ -29,8 +27,8 @@ enum MOTOR_MSG_TYPE
 
 class MotorHandler{
 public:
-    MotorHandler(CanDriver& canDriver, LcmDriver& lcmDriver, Logger& logger)
-    : canDriver_(canDriver), lcmDriver_(lcmDriver), logger_(logger){
+    MotorHandler(CanDriver& canDriver, LcmDriver& lcmDriver, Logger& logger, MotorConfig& config)
+    : canDriver_(canDriver), lcmDriver_(lcmDriver), logger_(logger), config_(config){
 }
     ~MotorHandler() = default;
 
@@ -54,27 +52,14 @@ private:
     int float_to_uint(float x, float x_min, float x_max, int bits) const;
     float uint_to_float(int x_int, float x_min, float x_max, int bits) const;
 
-    const double PI = 3.14159265359;
+    double PI = 3.14159265359;
+    int MOTOR_TIMEOUT_MS = 200;
+    int MAX_ZERO_RETRY = 10;
 
     std::string motor_type_;
     motorParams current_params_;
+    MotorConfig config_;
     std::unordered_map<int, bool> is_motor_enabled_;
     int left_motor_id_;
     int right_motor_id_;
-    
-    motorCommand active = {
-        .p_des = 0.5,
-        .v_des = 1.0,
-        .kp = 10.0,
-        .kd = 1.0,
-        .tau_ff = 0.0
-    };
-
-    motorCommand deactive = {
-        .p_des = 0.1,
-        .v_des = 1.0,
-        .kp = 5.0,
-        .kd = 0.5,
-        .tau_ff = 0.2
-    };
 };

@@ -5,15 +5,17 @@
 #include "LcmDriver.hpp"
 #include "SensorHandler.hpp"
 #include "MotorHandler.hpp"
+#include "MotorConfigType.hpp"
 #include "Logger.hpp"
 
 int main(int argc, char **argv){
     lcm::LCM lc;
     Logger logger;
+    MotorConfig motorConfig;
     CanDriver canDriver(logger);
     LcmDriver lcmDriver(lc, logger);
     SensorHandler sensorHandler(lcmDriver, canDriver, logger);
-    MotorHandler motorHandler(canDriver, lcmDriver, logger);
+    MotorHandler motorHandler(canDriver, lcmDriver, logger, motorConfig);
 
     lcmDriver.init();
     canDriver.init(argv[1]);
