@@ -2,12 +2,14 @@
 #include "MotorType.hpp"
 #include "json.hpp"
 #include <string>
+#include <iostream>
 using json = nlohmann::json;
 
 class MotorConfig {
 public:
     bool parse(json motorJson){
         for (const auto &[key, val] : motorJson.items()){
+            std::cout << "key " << key << " value " << val << "\n";
             std::string keyStr = key;
             if(keyStr == "LEFT_MOTOR_ID"){
                 left_motor_id = val;
@@ -24,9 +26,9 @@ public:
             else if(keyStr == "MAX_ZERO_RETRY"){
                 max_zero_retry = val;
             }
-            else if(keyStr == "ACTIVE_COMMND"){
-                auto nestedVal = val["ACTIVE_COMMND"];
-                for (const auto &[k, v] : nestedVal.items()){
+            else if(keyStr == "ACTIVE_COMMAND"){
+                for (const auto &[k, v] : motorJson["ACTIVE_COMMAND"].items()){
+                    std::cout << "k " << k << " v " << v << "\n";
                     std::string kStr = k;
                     if(kStr == "P_DES"){
                         activeCmd.p_des = v;
@@ -46,8 +48,8 @@ public:
                 }
             }
             else if(keyStr == "DEACTIVE_COMMAND"){
-                auto nestedVal = val["DEACTIVE_COMMAND"];
-                for (const auto &[k, v] : nestedVal.items()){
+                for (const auto &[k, v] : motorJson["DEACTIVE_COMMAND"].items()){
+                    std::cout << "k " << k << " v " << v << "\n";
                     std::string kStr = k;
                     if(kStr == "P_DES"){
                         activeCmd.p_des = v;
@@ -66,15 +68,15 @@ public:
                     }
                 }
             }
-            if(motor_type == "AK10_9"){
-                current_params = AK10_9_params;
-            }
-            else if(motor_type == "AK80_8"){
-                current_params = AK80_8_params;
-            }
-            else {
-                return false;
-            }
+        }
+        if(motor_type == "AK10_9"){
+            current_params = AK10_9_params;
+        }
+        else if(motor_type == "AK80_8"){
+            current_params = AK80_8_params;
+        }
+        else {
+            return false;
         }
         return true;
     }

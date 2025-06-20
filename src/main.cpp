@@ -24,7 +24,9 @@ int main(int argc, char **argv){
     std::thread canThread([&canDriver]() { canDriver.run(); });
 
     sensorHandler.init();
-    motorHandler.init(argv[2]);
+    if(!motorHandler.init(argv[2])){
+        return 0;
+    }
 
     canThread.join();
     lcmThread.join();

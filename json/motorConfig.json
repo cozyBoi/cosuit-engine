@@ -4,14 +4,14 @@
     "MOTOR_TYPE" : "AK80_8",
     "TIMEOUT_MS" : 200,
     "MAX_ZERO_RETRY" : 10,
-    "ACTIVE_COMMND" : {
+    "ACTIVE_COMMAND" : {
         "P_DES" : 0.5,
         "V_DES" : 1.0,
         "KP" : 10.0,
         "KD" : 1.0,
         "TAU_FF" : 0.0
     },
-    "DEACTIVE_COMMND" : {
+    "DEACTIVE_COMMAND" : {
         "P_DES" : 0.1,
         "V_DES" : 1.0,
         "KP" : 5.0,
