@@ -11,30 +11,22 @@ using json = nlohmann::json;
 void CanDriver::init(std::string canConfigPath)
 {
     epollFd_ = epoll_create1(0);
-
-    std::ifstream canInterfaceFile(canConfigPath); // {"ARDUINO" : "can0", ...}
+    canConfigPath_= canConfigPath;
+    std::ifstream canInterfaceFile(canConfigPath);
     json canInterface = json::parse(canInterfaceFile);
+    config_.parse(canInterface);
 
-    for (const auto &[key, val] : canInterface.items())
-    {
-        std::string value = val;
-        int fd = addCan(value);
-        sockFds_.push_back(fd);
-        if(key == "MOTOR"){
-            motorFd_ = fd;
-        }
-    }
+    int fd = addCan(config_.arduinoCanName);
+    sensorFd_ = fd;
+
+    fd = addCan(config_.motorCanName);
+    motorFd_ = fd;
 }
 
 void CanDriver::deinit()
 {
-    for (auto &sockFd : sockFds_)
-    {
-        if (close(sockFd) < 0)
-        {
-            perror("CANInterface: Error Closing CAN Socket.");
-        }
-    }
+    close(sensorFd_);
+    close(motorFd_);
 }
 
 int CanDriver::addCan(std::string interfaceName)
@@ -80,9 +72,9 @@ int CanDriver::addCan(std::string interfaceName)
     return sockFd;
 }
 
-void CanDriver::run()
+void CanDriver::run(std::atomic<bool>& isShutdown)
 {
-    while (true)
+    while (isShutdown.load())
     {
         int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
         struct can_frame buf;
@@ -91,12 +83,9 @@ void CanDriver::run()
             int fd = events_[i].data.fd;
             int size = this->read(fd, buf);
             if(fd == motorFd_){
-                // motor
-                // TODO 인덱스 에러 감지
                 motor_id_to_promise[buf.can_id].set_value(std::move(buf));
             }
             else if (size > 0){
-                // sensor
                 RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
                 callback_(data);
             }
@@ -130,4 +119,16 @@ std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned 
     std::future<struct can_frame> f = p.get_future();
     motor_id_to_promise[motorId] = std::move(p);
     return f;
+}
+
+bool CanDriver::recovery(){
+    if(close(sensorFd_) < 0){
+        return false;
+    }
+    int fd = addCan(config_.arduinoCanName);
+    if(fd < 0){
+        return false;
+    }
+    sensorFd_ = fd;
+    return true;
 }

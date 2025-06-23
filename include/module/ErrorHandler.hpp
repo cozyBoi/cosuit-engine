@@ -11,8 +11,8 @@
 
 class ErrorHandler{
 public:
-    ErrorHandler(CanDriver& canDriver, MotorHandler& motorHandler, Logger& logger)
-    : canDriver_(canDriver), motorHandler_(motorHandler), logger_(logger){}
+    ErrorHandler(CanDriver& canDriver, MotorHandler& motorHandler, Logger& logger, std::atomic<bool>& isShutdown)
+    : canDriver_(canDriver), motorHandler_(motorHandler), logger_(logger), isShutdown_(isShutdown){}
     ~ErrorHandler() = default;
     void init();
     void deInit();
@@ -23,7 +23,7 @@ private:
     CanDriver& canDriver_;
     MotorHandler& motorHandler_;
     Logger& logger_;
-    std::atomic<bool> isShutdown_;
+    std::atomic<bool>& isShutdown_;
     std::queue<std::exception_ptr> exceptionQueue_;
     std::mutex qLock_;
     std::condition_variable qEvent_;

@@ -2,8 +2,8 @@
 #include "LogDTO.hpp"
 #include <chrono>
 
-void LcmDriver::run(){
-    while(!isShutdown_){
+void LcmDriver::run(std::atomic<bool>& isShutdown){
+    while(!isShutdown.load()){
         lc_.handle();
     }
 }

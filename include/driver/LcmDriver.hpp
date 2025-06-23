@@ -16,7 +16,7 @@ class LcmDriver
 public:
     LcmDriver(lcm::LCM& lc, Logger& logger) : lc_(lc), logger_(logger), isShutdown_(false) {}
     int init();
-    void run();
+    void run(std::atomic<bool>& isShutdown);
     void deInit();
     void publishSensor(std::vector<Imu>& imuList);
     void onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg);

@@ -213,3 +213,15 @@ float MotorHandler::uint_to_float(int x_int, float x_min, float x_max, int bits)
     float offset = x_min;
     return ((float)x_int) * span / ((float)((1 << bits) - 1)) + offset;
 }
+
+bool MotorHandler::emergencyStop(){
+    std::future<struct can_frame> futureResponse = canDriver_.writeMotor(left_motor_id_, motorDisableMsg);
+    if (!(futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS)) == std::future_status::ready)){
+        return false;
+    }
+    futureResponse = canDriver_.writeMotor(right_motor_id_, motorDisableMsg);
+    if (!(futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS)) == std::future_status::ready)){
+        return false;
+    }
+    return true;
+}

@@ -34,17 +34,17 @@ void ErrorHandler::handle(){
             case ENGINE_ERROR::ErrorCode::MOTOR_CONFIG_FAIL:
             case ENGINE_ERROR::ErrorCode::MOTOR_INIT_FAIL:
                 logger_.err(e.what());
-                isShutdown_ = true;
+                isShutdown_.store(true);
                 break;
             case ENGINE_ERROR::ErrorCode::CAN_WRITE_FAIL:
                 logger_.err(e.what());
-                isShutdown_ = true;
+                isShutdown_.store(true);
                 break;
             case ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL:
                 logger_.err(e.what());
                 if(!canDriver_.recovery()){
                     logger_.err("fail to recovery sensor CAN");
-                    isShutdown_ = true;    
+                    isShutdown_.store(true);
                 }
                 break;
             case ENGINE_ERROR::ErrorCode::MOTOR_UNKNOWN_EVENT:
@@ -53,7 +53,7 @@ void ErrorHandler::handle(){
                 if(!motorHandler_.emergencyStop()){
                     logger_.err("fail to deactive motor");
                 }
-                isShutdown_ = true;
+                isShutdown_.store(true);
                 break;
             default:
                 break;

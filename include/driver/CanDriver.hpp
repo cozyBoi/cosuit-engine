@@ -20,7 +20,9 @@
 #include <memory>
 #include <functional>
 #include <future>
+#include <atomic>
 
+#include "CanConfigType.hpp"
 #include "Logger.hpp"
 
 #define MAX_EVENTS 10
@@ -37,7 +39,7 @@ public:
     void init(std::string canConfigPath);
     void deinit();
     int addCan(std::string interfaceName);
-    void run();
+    void run(std::atomic<bool>& isShutdown);
     int read(int fd, struct can_frame& canMsg);
     bool write(int fd, int canId, const unsigned char* canMsg);
     std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);
@@ -49,12 +51,14 @@ public:
     
 private:
     Logger& logger_;
-	std::vector<int> sockFds_;
     struct epoll_event events_[MAX_EVENTS];
     std::unordered_map<int, std::promise<struct can_frame>> motor_id_to_promise;
     int eventSize_;
     int epollFd_;
     int motorFd_;
+    int sensorFd_;
+    std::string canConfigPath_;
+    CanConfig config_;
 
     std::function<void(RawDataPtr)> callback_;
 };

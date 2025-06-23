@@ -28,6 +28,7 @@ include_directories(
     ${CMAKE_SOURCE_DIR}/include/lcm
     ${CMAKE_SOURCE_DIR}/include/lcm/motor
     ${CMAKE_SOURCE_DIR}/include/lcm/sensor
+    ${CMAKE_SOURCE_DIR}/include/exception
 )
 
 # 소스 파일
