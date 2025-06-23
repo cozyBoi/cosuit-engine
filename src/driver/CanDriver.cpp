@@ -49,7 +49,6 @@ int CanDriver::addCan(std::string interfaceName)
     sockFd = socket(PF_CAN, SOCK_RAW, CAN_RAW);
     if (sockFd == -1)
     {
-        logger_.log("can't get CAN fd");
         return -1;
     }
 
@@ -59,7 +58,6 @@ int CanDriver::addCan(std::string interfaceName)
 
     if (ioctl(sockFd, SIOCGIFINDEX, &ifr) < 0)
     {
-        logger_.log("can't ioctl");
         return -1;
     }
 
@@ -68,7 +66,6 @@ int CanDriver::addCan(std::string interfaceName)
 
     if (bind(sockFd, reinterpret_cast<struct sockaddr *>(&canAddr), sizeof(canAddr)) < 0)
     {
-        logger_.log("can't bind CAN");
         return -1;
     }
 
@@ -76,7 +73,6 @@ int CanDriver::addCan(std::string interfaceName)
     events_[eventSize_].data.fd = sockFd;
     if (epoll_ctl(epollFd_, EPOLL_CTL_ADD, sockFd, &events_[eventSize_]) < 0)
     {
-        logger_.log("can't epoll ctl");
         return -1;
     }
     eventSize_++;
@@ -94,11 +90,9 @@ void CanDriver::run()
         {
             int fd = events_[i].data.fd;
             int size = this->read(fd, buf);
-            printf("read size: %d, can_id: %x\n", size, buf.can_id);
             if(fd == motorFd_){
                 // motor
                 // TODO 인덱스 에러 감지
-                printf("get motor's state response!\n");
                 motor_id_to_promise[buf.can_id].set_value(std::move(buf));
             }
             else if (size > 0){
@@ -130,7 +124,7 @@ bool CanDriver::write(int fd, int canId, const unsigned char *canMsg)
 
 std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned char* canMsg){
     if(!write(motorFd_, motorId, canMsg)){
-        logger_.err("fail to write to motor with id : " + std::to_string(motorId));
+        
     }
     std::promise<struct can_frame> p;
     std::future<struct can_frame> f = p.get_future();

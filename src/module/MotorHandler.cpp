@@ -11,7 +11,6 @@ bool MotorHandler::init(std::string motorConfigPath){
     std::ifstream motorConfigFile(motorConfigPath);
     json motorJson = json::parse(motorConfigFile);
     if(!config_.parse(motorJson)){
-        logger_.err("fail to parse motor config");
         return false;
     }
 
@@ -49,27 +48,21 @@ void MotorHandler::control(gaitEvent ge){
     motorCommand command;
     if(ge.gp == gaitPhase::HEEL_STRIKE){
         command = config_.activeCmd;
-        logger_.log("HS event!");
     }
     else if(ge.gp == gaitPhase::TOE_OFF){
         command = config_.deactiveCmd;
-        logger_.log("TO event!");
     }
     else{
-        logger_.err("unknown gait phase");
         return;
     }
 
     if(ge.ls == legSide::LEFT){
-        logger_.log("left event!");
         sendDegreeCommand(left_motor_id_, command);
     }
     else if(ge.ls == legSide::RIGHT){
-        logger_.log("right event!");
         sendDegreeCommand(right_motor_id_, command);
     }
     else{
-         logger_.err("unknown leg size");
          return;
     }
 }
@@ -82,7 +75,6 @@ motorState MotorHandler::writeAndWait(int motor_id, const unsigned char* msg){
         state = decodeCANFrame(response.data, motor_id);
     }
     else{
-        logger_.err("Timeout while waiting for motor " + std::to_string(motor_id));
         throw std::runtime_error("motor response timeout"); //TODO make custom error
     }
     return state;
@@ -117,7 +109,6 @@ motorState MotorHandler::setZeroPosition(int motor_id){
     {
         state = writeAndWait(motor_id, motorSetZeroPositionMsg);
         if(++retry > MAX_ZERO_RETRY){
-            logger_.err("motor zero pos alginment fail");
             break;
             // throw std::runtime_error("motor zero pos fail"); //TODO make custom error
         }

@@ -2,19 +2,15 @@
 
 void SensorHandler::handle(RawDataPtr rawDataPtr){
     std::lock_guard<std::mutex> lock(mutex_);
-    logger_.log("push back data ... ");
     rawDataList_.insert(rawDataList_.end(), rawDataPtr->begin(), rawDataPtr->end());
     if(rawDataList_.size() >= PACKET_NUM){
-        logger_.log("All packet arrived");
         int i = 0;
         std::vector<Imu> imuList = parseImu(rawDataList_, i);
         std::vector<Fsr> fsrList = parseFsr(rawDataList_, i);
         std::vector<Dist> distList = parseDist(rawDataList_, i);
         if(!isValidData(i)){
-            logger_.log("invalid data!");
             return;
         }
-        logger_.log("valid data!");
         rawDataList_.clear();
         lcmDriver_.publishSensor(imuList);
     }
@@ -22,7 +18,6 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
 
 int SensorHandler::combinePair(const RawData& data, int& idx) {
     int val = combine(data[idx], data[idx + 1]);
-    printf("%x %x = %x\n", data[idx], data[idx+1], val);
     idx += 2;
     return val;
 }
@@ -76,14 +71,12 @@ std::vector<Dist> SensorHandler::parseDist(const RawData& rawDataList, int& idx)
 }
 
 bool SensorHandler::isValidData(int checkSumIdx){
-    // TODO 16진수 더하기로 변경
     int sum = 0;
     //check, sum all the bytes == checksum 
     for(int i = 0; i < checkSumIdx; i++){
         int byte = rawDataList_[i];
         sum += byte;
     }
-    printf("checksum %x\n", sum);
     return (sum & 0xFF) == rawDataList_[checkSumIdx];
 }
 
