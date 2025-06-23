@@ -1,5 +1,4 @@
 #pragma once
-#include "EngineErrorCode.hpp"
 #include "LogDTO.hpp"
 #include <string>
 #include <vector>
@@ -9,7 +8,6 @@
 
 class Logger {
 public:
-    void err(ENGINE_ERROR::ErrorCode code);
     void log(const char* msg);
     void log(std::string msg);
     void err(const char* msg);

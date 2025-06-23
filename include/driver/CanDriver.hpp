@@ -41,6 +41,7 @@ public:
     int read(int fd, struct can_frame& canMsg);
     bool write(int fd, int canId, const unsigned char* canMsg);
     std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);
+    bool recovery();
 
     void setCallback(std::function<void(RawDataPtr)> cb) {
         callback_ = cb;

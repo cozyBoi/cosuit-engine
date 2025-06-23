@@ -40,6 +40,7 @@ public:
     motorState sendRadCommand(int, motorCommand);
     motorState sendDegreeCommand(int, motorCommand);
     void control(gaitEvent ge);
+    bool emergencyStop();
 
 private:
     CanDriver& canDriver_;
