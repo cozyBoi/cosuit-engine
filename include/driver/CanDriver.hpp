@@ -29,6 +29,7 @@
 #include "CanConfigType.hpp"
 #include "Logger.hpp"
 #include "IErrorSink.hpp"
+#include "IRecoveryStrategy.hpp"
 
 #define MAX_EVENTS 10
 #define CAN_FRAME_SIZE 8
@@ -36,7 +37,7 @@
 using RawData = std::vector<unsigned char>;
 using RawDataPtr = std::shared_ptr<RawData>;
 
-class CanDriver {
+class CanDriver : public IRecoveryStrategy {
 public:
     CanDriver(Logger& logger) : logger_(logger), eventSize_(0){}
     ~CanDriver(){}

@@ -8,12 +8,15 @@
 #include "Logger.hpp"
 #include "EngineState.hpp"
 #include "IErrorSink.hpp"
+#include "IEmergencyStopStrategy.hpp"
+#include "IRecoveryStrategy.hpp"
+
 #define MAX_ERROR_QUEUE_SIZE 10
 
 class ErrorHandler : public IErrorSink{
 public:
-    ErrorHandler(CanDriver& canDriver, MotorHandler& motorHandler, Logger& logger, std::atomic<EngineState>& state)
-    : canDriver_(canDriver), motorHandler_(motorHandler), logger_(logger), state_(state){}
+    ErrorHandler(IRecoveryStrategy& recoveryStrategy, IEmergencyStopStrategy& stopStrategy, Logger& logger, std::atomic<EngineState>& state)
+    : recoveryStrategy_(recoveryStrategy), stopStrategy_(stopStrategy), logger_(logger), state_(state){}
     ~ErrorHandler() = default;
     void init();
     void deInit();
@@ -21,8 +24,8 @@ public:
     void throwException(std::exception_ptr);
     
 private:
-    CanDriver& canDriver_;
-    MotorHandler& motorHandler_;
+    IRecoveryStrategy& recoveryStrategy_;
+    IEmergencyStopStrategy& stopStrategy_;
     Logger& logger_;
     std::atomic<EngineState>& state_;
     std::queue<std::exception_ptr> exceptionQueue_;

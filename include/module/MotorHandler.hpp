@@ -16,6 +16,7 @@
 #include "LcmDriver.hpp"
 #include "Logger.hpp"
 #include "IErrorSink.hpp"
+#include "IEmergencyStopStrategy.hpp"
 
 enum MOTOR_MSG_TYPE
 {
@@ -27,7 +28,7 @@ enum MOTOR_MSG_TYPE
     DEGREE
 };
 
-class MotorHandler{
+class MotorHandler : public IEmergencyStopStrategy {
 public:
     MotorHandler(CanDriver& canDriver, LcmDriver& lcmDriver, Logger& logger, MotorConfig& config)
     : canDriver_(canDriver), lcmDriver_(lcmDriver), logger_(logger), config_(config){}

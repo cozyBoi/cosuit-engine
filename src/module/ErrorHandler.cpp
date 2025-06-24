@@ -44,7 +44,7 @@ void ErrorHandler::handle(std::condition_variable& stateCv){
                 break;
             case ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL:
                 logger_.err(e.what());
-                if(!canDriver_.recovery()){
+                if(!recoveryStrategy_.recovery()){
                     logger_.err("fail to recover sensor CAN");
                     state_.store(EngineState::SHUTDOWN);
                 }
@@ -52,7 +52,7 @@ void ErrorHandler::handle(std::condition_variable& stateCv){
             case ENGINE_ERROR::ErrorCode::MOTOR_UNKNOWN_EVENT:
             case ENGINE_ERROR::ErrorCode::MOTOR_STATE_ERROR:
                 logger_.err(e.what());
-                if(!motorHandler_.emergencyStop()){
+                if(!stopStrategy_.emergencyStop()){
                     logger_.err("fail to deactive motor");
                 }
                 state_.store(EngineState::SHUTDOWN);
