@@ -21,7 +21,10 @@
 #include <functional>
 #include <future>
 #include <atomic>
+#include <condition_variable>
+#include <mutex>
 
+#include "EngineState.hpp"
 #include "CanConfigType.hpp"
 #include "Logger.hpp"
 
@@ -39,7 +42,7 @@ public:
     void init(std::string canConfigPath);
     void deinit();
     int addCan(std::string interfaceName);
-    void run(std::atomic<bool>& isShutdown);
+    void run(const std::atomic<EngineState>& state, std::condition_variable& onErrorCv, std::mutex& onErrorLock);
     int read(int fd, struct can_frame& canMsg);
     bool write(int fd, int canId, const unsigned char* canMsg);
     std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);

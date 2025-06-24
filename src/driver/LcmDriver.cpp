@@ -2,8 +2,12 @@
 #include "LogDTO.hpp"
 #include <chrono>
 
-void LcmDriver::run(std::atomic<bool>& isShutdown){
-    while(!isShutdown.load()){
+void LcmDriver::run(const std::atomic<EngineState>& state, std::condition_variable& onErrorCv, std::mutex& onErrorLock){
+    while(state.load() != EngineState::SHUTDOWN){
+        {
+            std::unique_lock<std::mutex> lock(onErrorLock);
+            onErrorCv.wait(lock, [&]{ return state.load() == EngineState::RUNNING; });
+        }
         lc_.handle();
     }
 }

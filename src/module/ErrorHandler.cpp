@@ -1,9 +1,7 @@
 #include "ErrorHandler.hpp"
 #include "AllExceptions.hpp"
 
-void ErrorHandler::init(){
-    isShutdown_ = false;
-}
+void ErrorHandler::init(){}
 
 void ErrorHandler::deInit(){
     for(int i = 0; i < exceptionQueue_.size(); i++){
@@ -17,12 +15,16 @@ void ErrorHandler::deInit(){
     }
 }
 
-void ErrorHandler::handle(){
+void ErrorHandler::handle(std::condition_variable& onErrorCv){
     while(true){
-        std::unique_lock<std::mutex> lock(qLock_);
-        qEvent_.wait(lock, [&] { return !exceptionQueue_.empty(); });
+        std::unique_lock<std::mutex> ql(qLock_);
+        qEvent_.wait(ql, [&] { return !exceptionQueue_.empty(); });
+
         auto eptr = exceptionQueue_.front();
         exceptionQueue_.pop();
+        ql.unlock();
+
+        state_.store(EngineState::ERROR);
         try {
             if (eptr) std::rethrow_exception(eptr);
         } catch (const CustomException& e){
@@ -34,17 +36,17 @@ void ErrorHandler::handle(){
             case ENGINE_ERROR::ErrorCode::MOTOR_CONFIG_FAIL:
             case ENGINE_ERROR::ErrorCode::MOTOR_INIT_FAIL:
                 logger_.err(e.what());
-                isShutdown_.store(true);
+                state_.store(EngineState::SHUTDOWN);
                 break;
             case ENGINE_ERROR::ErrorCode::CAN_WRITE_FAIL:
                 logger_.err(e.what());
-                isShutdown_.store(true);
+                state_.store(EngineState::SHUTDOWN);
                 break;
             case ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL:
                 logger_.err(e.what());
                 if(!canDriver_.recovery()){
                     logger_.err("fail to recovery sensor CAN");
-                    isShutdown_.store(true);
+                    state_.store(EngineState::SHUTDOWN);
                 }
                 break;
             case ENGINE_ERROR::ErrorCode::MOTOR_UNKNOWN_EVENT:
@@ -53,16 +55,21 @@ void ErrorHandler::handle(){
                 if(!motorHandler_.emergencyStop()){
                     logger_.err("fail to deactive motor");
                 }
-                isShutdown_.store(true);
+                state_.store(EngineState::SHUTDOWN);
                 break;
             default:
                 break;
             }
         }
+        if(state_.load() == EngineState::SHUTDOWN){
+            break;
+        }
+        state_.store(EngineState::RUNNING);
+        onErrorCv.notify_all();
     }
 }
 
-void ErrorHandler::pushErrorQueue(std::exception_ptr exception){
+void ErrorHandler::throwException(std::exception_ptr exception){
     std::lock_guard<std::mutex> lg(qLock_);
     exceptionQueue_.push(exception);
     qEvent_.notify_one();

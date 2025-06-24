@@ -72,10 +72,14 @@ int CanDriver::addCan(std::string interfaceName)
     return sockFd;
 }
 
-void CanDriver::run(std::atomic<bool>& isShutdown)
+void CanDriver::run(const std::atomic<EngineState>& state, std::condition_variable& onErrorCv,std::mutex& onErrorLock)
 {
-    while (isShutdown.load())
+    while (state.load() != EngineState::SHUTDOWN)
     {
+        {
+            std::unique_lock<std::mutex> lock(onErrorLock);
+            onErrorCv.wait(lock, [&]{ return state.load() == EngineState::RUNNING; });
+        }
         int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
         struct can_frame buf;
         for (int i = 0; i < nfds; ++i)

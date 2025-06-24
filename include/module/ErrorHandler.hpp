@@ -6,24 +6,24 @@
 #include "CanDriver.hpp"
 #include "MotorHandler.hpp"
 #include "Logger.hpp"
-
+#include "EngineState.hpp"
 #define MAX_ERROR_QUEUE_SIZE 10
 
 class ErrorHandler{
 public:
-    ErrorHandler(CanDriver& canDriver, MotorHandler& motorHandler, Logger& logger, std::atomic<bool>& isShutdown)
-    : canDriver_(canDriver), motorHandler_(motorHandler), logger_(logger), isShutdown_(isShutdown){}
+    ErrorHandler(CanDriver& canDriver, MotorHandler& motorHandler, Logger& logger, std::atomic<EngineState>& state)
+    : canDriver_(canDriver), motorHandler_(motorHandler), logger_(logger), state_(state){}
     ~ErrorHandler() = default;
     void init();
     void deInit();
-    void handle();
-    void pushErrorQueue(std::exception_ptr);
+    void handle(std::condition_variable& onErrorCv);
+    void throwException(std::exception_ptr);
     
 private:
     CanDriver& canDriver_;
     MotorHandler& motorHandler_;
     Logger& logger_;
-    std::atomic<bool>& isShutdown_;
+    std::atomic<EngineState>& state_;
     std::queue<std::exception_ptr> exceptionQueue_;
     std::mutex qLock_;
     std::condition_variable qEvent_;
