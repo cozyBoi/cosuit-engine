@@ -33,9 +33,7 @@ int main(int argc, char **argv){
     canDriver.init(argv[1], errorHandler);
     errorHandler->init();
     sensorHandler.init(errorHandler);
-    if(!motorHandler.init(argv[2], errorHandler)){
-        return 0;
-    }
+    motorHandler.init(argv[2], errorHandler);
 
     state.store(EngineState::RUNNING);
 

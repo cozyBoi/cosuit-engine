@@ -30,11 +30,10 @@ enum MOTOR_MSG_TYPE
 class MotorHandler{
 public:
     MotorHandler(CanDriver& canDriver, LcmDriver& lcmDriver, Logger& logger, MotorConfig& config)
-    : canDriver_(canDriver), lcmDriver_(lcmDriver), logger_(logger), config_(config){
-}
+    : canDriver_(canDriver), lcmDriver_(lcmDriver), logger_(logger), config_(config){}
     ~MotorHandler() = default;
 
-    bool init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
+    void init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
     void deInit();
     motorState enableMotor(int motor_id);
     motorState disableMotor(int motor_id);
@@ -55,7 +54,9 @@ private:
     void encodeCANFrame(const motorCommand& cmd_to_send, unsigned char* CAN_msg) const;
     int float_to_uint(float x, float x_min, float x_max, int bits) const;
     float uint_to_float(int x_int, float x_min, float x_max, int bits) const;
+    bool isValidState(motorState);
 
+    motorState ERROR_STATE = {0, 0, 0, 0};
     double PI = 3.14159265359;
     int MOTOR_TIMEOUT_MS = 200;
     int MAX_ZERO_RETRY = 10;

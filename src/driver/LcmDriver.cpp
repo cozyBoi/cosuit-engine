@@ -1,6 +1,8 @@
 #include "LcmDriver.hpp"
 #include "LogDTO.hpp"
 #include <chrono>
+#include <exception>
+#include "LcmInitFailException.hpp"
 
 void LcmDriver::run(const std::atomic<EngineState>& state, std::condition_variable& stateCv, std::mutex& stateLock){
     while(state.load() != EngineState::SHUTDOWN){
@@ -31,7 +33,7 @@ int LcmDriver::init(std::shared_ptr<IErrorSink> errorSinkPtr){
     errorSinkPtr_ = errorSinkPtr;
     if (!lc_.good())
     {
-        // errorSinkPtr->throwException();
+        errorSinkPtr->throwException(std::make_exception_ptr(LcmInitFailException()));
         return false;
     }
     lc_.subscribe(JUDGEMENT_RESULT, &LcmDriver::onMessageJudgement, this);

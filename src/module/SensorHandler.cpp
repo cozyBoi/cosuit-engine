@@ -1,4 +1,6 @@
 #include "SensorHandler.hpp"
+#include <exception>
+#include "SensorChecksumFailException.hpp"
 
 void SensorHandler::handle(RawDataPtr rawDataPtr){
     std::lock_guard<std::mutex> lock(mutex_);
@@ -9,6 +11,7 @@ void SensorHandler::handle(RawDataPtr rawDataPtr){
         std::vector<Fsr> fsrList = parseFsr(rawDataList_, i);
         std::vector<Dist> distList = parseDist(rawDataList_, i);
         if(!isValidData(i)){
+            errorSinkPtr_->throwException(std::make_exception_ptr(SensorChecksumFailException()));
             return;
         }
         rawDataList_.clear();

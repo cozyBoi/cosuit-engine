@@ -4,17 +4,20 @@
 #include <iostream>
 #include <fstream>
 #include <chrono>
-#include <stdexcept>
+#include <exception>
+#include "MotorConfigFailException.hpp"
+#include "MotorInitFailException.hpp"
+#include "MotorUnknownEventException.hpp"
 using json = nlohmann::json;
 
-bool MotorHandler::init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr){
+void MotorHandler::init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr){
+    errorSinkPtr_ = errorSinkPtr;
+
     std::ifstream motorConfigFile(motorConfigPath);
     json motorJson = json::parse(motorConfigFile);
     if(!config_.parse(motorJson)){
-        return false;
+        errorSinkPtr_->throwException(std::make_exception_ptr(MotorConfigFailException()));
     }
-
-    errorSinkPtr_ = errorSinkPtr;
 
     left_motor_id_ = config_.left_motor_id;
     right_motor_id_ = config_.right_motor_id;
@@ -29,13 +32,15 @@ bool MotorHandler::init(std::string motorConfigPath, std::shared_ptr<IErrorSink>
         }
     );
 
-    enableMotor(left_motor_id_);
-    enableMotor(right_motor_id_);
+    if(isValidState(enableMotor(left_motor_id_))){
+        errorSinkPtr_->throwException(std::make_exception_ptr(MotorInitFailException()));
+    }
+    if(isValidState(enableMotor(right_motor_id_))){
+        errorSinkPtr_->throwException(std::make_exception_ptr(MotorInitFailException()));
+    }
 
     is_motor_enabled_[left_motor_id_] = true;
     is_motor_enabled_[right_motor_id_] = true;
-
-    return true;
 }
 
 void MotorHandler::deInit(){
@@ -55,6 +60,7 @@ void MotorHandler::control(gaitEvent ge){
         command = config_.deactiveCmd;
     }
     else{
+        errorSinkPtr_->throwException(std::make_exception_ptr(MotorUnknownEvent()));
         return;
     }
 
@@ -65,19 +71,22 @@ void MotorHandler::control(gaitEvent ge){
         sendDegreeCommand(right_motor_id_, command);
     }
     else{
-         return;
+        errorSinkPtr_->throwException(std::make_exception_ptr(MotorUnknownEvent()));
+        return;
     }
 }
 
 motorState MotorHandler::writeAndWait(int motor_id, const unsigned char* msg){
     motorState state;
     std::future<struct can_frame> futureResponse = canDriver_.writeMotor(motor_id, msg);
-    if (futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS)) == std::future_status::ready) {
-        struct can_frame response = futureResponse.get();
-        state = decodeCANFrame(response.data, motor_id);
+    try{
+        if (futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS)) == std::future_status::ready) {
+            struct can_frame response = futureResponse.get();
+            state = decodeCANFrame(response.data, motor_id);
+        }
     }
-    else{
-        throw std::runtime_error("motor response timeout"); //TODO make custom error
+    catch(const std::exception e){
+        return ERROR_STATE;
     }
     return state;
 }
@@ -185,6 +194,7 @@ motorState MotorHandler::decodeCANFrame(const unsigned char *CAN_reply_msg, int 
     int p_int = (CAN_reply_msg[1] << 8) | CAN_reply_msg[2];
     int v_int = (CAN_reply_msg[3] << 4) | (CAN_reply_msg[4] >> 4);
     int i_int = ((CAN_reply_msg[4] & 0xF) << 8) | CAN_reply_msg[5];
+    int errorCode = CAN_reply_msg[7];
     // convert unsigned ints to floats
     float p =
         uint_to_float(p_int, current_params_.P_MIN, current_params_.P_MAX, 16);
@@ -194,9 +204,10 @@ motorState MotorHandler::decodeCANFrame(const unsigned char *CAN_reply_msg, int 
                             12); // here -T_MAX, in encode T_MIN
 
     motorState state{.motor_id = id,
-                     .position = p * current_params_.AXIS_DIRECTION,
-                     .velocity = v * current_params_.AXIS_DIRECTION,
-                     .torque = i * current_params_.AXIS_DIRECTION};
+                    .position = p * current_params_.AXIS_DIRECTION,
+                    .velocity = v * current_params_.AXIS_DIRECTION,
+                    .torque = i * current_params_.AXIS_DIRECTION,
+                    .errorCode = static_cast<MOTOR_ERROR::ErrorCode>(errorCode)};
 
     return state;
 }
@@ -214,6 +225,10 @@ float MotorHandler::uint_to_float(int x_int, float x_min, float x_max, int bits)
     float span = x_max - x_min;
     float offset = x_min;
     return ((float)x_int) * span / ((float)((1 << bits) - 1)) + offset;
+}
+
+bool MotorHandler::isValidState(motorState state){ 
+    return state.errorCode == MOTOR_ERROR::ErrorCode::FAULT_CODE_NONE;
 }
 
 bool MotorHandler::emergencyStop(){

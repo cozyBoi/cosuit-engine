@@ -4,9 +4,6 @@
 
 class CanInitFailException : public CustomException {
 public:
-    CanInitFailException(ENGINE_ERROR::ErrorCode const errorCode, std::string message)
-    : CustomException(
-        ENGINE_ERROR::ErrorCode::CAN_INIT_FAIL,
-        "CAN init fails"
-    ){}
+    CanInitFailException(ENGINE_ERROR::ErrorCode const errorCode = ENGINE_ERROR::ErrorCode::CAN_INIT_FAIL, std::string message = "CAN init fails")
+    : CustomException(errorCode, message){}
 };

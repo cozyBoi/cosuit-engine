@@ -4,9 +4,6 @@
 
 class SensorChecksumFailException : public CustomException {
 public:
-    SensorChecksumFailException(ENGINE_ERROR::ErrorCode const errorCode, std::string message)
-    : CustomException(
-        ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL,
-        "Fail to validae sensor data checksum"
-    ){}
+    SensorChecksumFailException(ENGINE_ERROR::ErrorCode const errorCode = ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL, std::string message = "Fail to validae sensor data checksum")
+    : CustomException(errorCode, message){}
 };

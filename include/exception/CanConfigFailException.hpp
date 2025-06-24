@@ -4,9 +4,6 @@
 
 class CanConfigFailException : public CustomException {
 public:
-    CanConfigFailException(ENGINE_ERROR::ErrorCode const errorCode, std::string message)
-    : CustomException(
-        ENGINE_ERROR::ErrorCode::CAN_CONFIG_FAIL,
-        "Parsing CAN config fails"
-    ){}
+    CanConfigFailException(ENGINE_ERROR::ErrorCode const errorCode = ENGINE_ERROR::ErrorCode::CAN_CONFIG_FAIL, std::string message = "Parsing CAN config fails")
+    : CustomException(errorCode, message){}
 };

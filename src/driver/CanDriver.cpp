@@ -6,6 +6,10 @@
 #include <unistd.h>
 #include <iostream>
 #include <fstream>
+#include <exception>
+#include "CanConfigFailException.hpp"
+#include "CanInitFailException.hpp"
+#include "CanWriteFailException.hpp"
 using json = nlohmann::json;
 
 void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr)
@@ -15,13 +19,18 @@ void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> erro
     canConfigPath_= canConfigPath;
     std::ifstream canInterfaceFile(canConfigPath);
     json canInterface = json::parse(canInterfaceFile);
-    config_.parse(canInterface);
+    if(!config_.parse(canInterface)){
+        errorSinkPtr_->throwException(std::make_exception_ptr(CanConfigFailException()));
+    }
 
     int fd = addCan(config_.arduinoCanName);
     sensorFd_ = fd;
 
     fd = addCan(config_.motorCanName);
     motorFd_ = fd;
+    if(sensorFd_ < 0 || motorFd_ < 0){
+        errorSinkPtr_->throwException(std::make_exception_ptr(CanInitFailException()));
+    }
 }
 
 void CanDriver::deinit()
@@ -117,12 +126,14 @@ bool CanDriver::write(int fd, int canId, const unsigned char *canMsg)
 }
 
 std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned char* canMsg){
-    if(!write(motorFd_, motorId, canMsg)){
-        
-    }
     std::promise<struct can_frame> p;
     std::future<struct can_frame> f = p.get_future();
     motor_id_to_promise[motorId] = std::move(p);
+    if(!write(motorFd_, motorId, canMsg)){
+        auto exPtr = std::make_exception_ptr(CanWriteFailException{});
+        errorSinkPtr_->throwException(exPtr);
+        motor_id_to_promise[motorId].set_exception(exPtr);
+    }
     return f;
 }
 
