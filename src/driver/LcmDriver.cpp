@@ -31,6 +31,7 @@ int LcmDriver::init(std::shared_ptr<IErrorSink> errorSinkPtr){
     errorSinkPtr_ = errorSinkPtr;
     if (!lc_.good())
     {
+        // errorSinkPtr->throwException();
         return false;
     }
     lc_.subscribe(JUDGEMENT_RESULT, &LcmDriver::onMessageJudgement, this);
