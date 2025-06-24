@@ -7,12 +7,14 @@
 #include <stdexcept>
 using json = nlohmann::json;
 
-bool MotorHandler::init(std::string motorConfigPath){
+bool MotorHandler::init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr){
     std::ifstream motorConfigFile(motorConfigPath);
     json motorJson = json::parse(motorConfigFile);
     if(!config_.parse(motorJson)){
         return false;
     }
+
+    errorSinkPtr_ = errorSinkPtr;
 
     left_motor_id_ = config_.left_motor_id;
     right_motor_id_ = config_.right_motor_id;

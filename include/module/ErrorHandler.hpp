@@ -7,9 +7,10 @@
 #include "MotorHandler.hpp"
 #include "Logger.hpp"
 #include "EngineState.hpp"
+#include "IErrorSink.hpp"
 #define MAX_ERROR_QUEUE_SIZE 10
 
-class ErrorHandler{
+class ErrorHandler : public IErrorSink{
 public:
     ErrorHandler(CanDriver& canDriver, MotorHandler& motorHandler, Logger& logger, std::atomic<EngineState>& state)
     : canDriver_(canDriver), motorHandler_(motorHandler), logger_(logger), state_(state){}

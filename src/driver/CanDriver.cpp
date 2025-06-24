@@ -8,8 +8,9 @@
 #include <fstream>
 using json = nlohmann::json;
 
-void CanDriver::init(std::string canConfigPath)
+void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr)
 {
+    errorSinkPtr_ = errorSinkPtr;
     epollFd_ = epoll_create1(0);
     canConfigPath_= canConfigPath;
     std::ifstream canInterfaceFile(canConfigPath);
@@ -72,13 +73,13 @@ int CanDriver::addCan(std::string interfaceName)
     return sockFd;
 }
 
-void CanDriver::run(const std::atomic<EngineState>& state, std::condition_variable& onErrorCv,std::mutex& onErrorLock)
+void CanDriver::run(const std::atomic<EngineState>& state, std::condition_variable& stateCv, std::mutex& stateLock)
 {
     while (state.load() != EngineState::SHUTDOWN)
     {
         {
-            std::unique_lock<std::mutex> lock(onErrorLock);
-            onErrorCv.wait(lock, [&]{ return state.load() == EngineState::RUNNING; });
+            std::unique_lock<std::mutex> lock(stateLock);
+            stateCv.wait(lock, [&]{ return state.load() == EngineState::RUNNING; });
         }
         int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
         struct can_frame buf;

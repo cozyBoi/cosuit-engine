@@ -2,6 +2,7 @@
 #include <csignal>
 #include <thread>
 #include <condition_variable>
+#include <memory>
 #include "CanDriver.hpp"
 #include "LcmDriver.hpp"
 #include "SensorHandler.hpp"
@@ -12,9 +13,9 @@
 #include "EngineState.hpp"
 
 int main(int argc, char **argv){
-    std::atomic<EngineState> state;
-    std::condition_variable errorWaitCv;
-    std::mutex errorLock;
+    std::atomic<EngineState> state(EngineState::INIT);
+    std::condition_variable waitCv;
+    std::mutex stateLock;
     lcm::LCM lc;
     Logger logger;
     MotorConfig motorConfig;
@@ -22,20 +23,21 @@ int main(int argc, char **argv){
     LcmDriver lcmDriver(lc, logger);
     SensorHandler sensorHandler(lcmDriver, canDriver, logger);
     MotorHandler motorHandler(canDriver, lcmDriver, logger, motorConfig);
-    ErrorHandler errorHandler(canDriver, motorHandler, logger, state);
-
-    lcmDriver.init();
-    canDriver.init(argv[1]);
-    errorHandler.init();
+    std::shared_ptr<ErrorHandler> errorHandler = std::make_shared<ErrorHandler>(canDriver, motorHandler, logger, state);
     
-    std::thread lcmThread([&]() { lcmDriver.run(state, errorWaitCv, errorLock); });
-    std::thread canThread([&]() { canDriver.run(state, errorWaitCv, errorLock); });
-    std::thread errorHandlerThread([&]() { errorHandler.handle(errorWaitCv); });
+    std::thread lcmThread([&]() { lcmDriver.run(state, waitCv, stateLock); });
+    std::thread canThread([&]() { canDriver.run(state, waitCv, stateLock); });
+    std::thread errorHandlerThread([&]() { errorHandler->handle(waitCv); });
 
-    sensorHandler.init();
-    if(!motorHandler.init(argv[2])){
+    lcmDriver.init(errorHandler);
+    canDriver.init(argv[1], errorHandler);
+    errorHandler->init();
+    sensorHandler.init(errorHandler);
+    if(!motorHandler.init(argv[2], errorHandler)){
         return 0;
     }
+
+    state.store(EngineState::RUNNING);
 
     canThread.join();
     lcmThread.join();
@@ -44,7 +46,7 @@ int main(int argc, char **argv){
     canDriver.deinit();
     lcmDriver.deInit();
     sensorHandler.deInit();
-    errorHandler.deInit();
+    errorHandler->deInit();
 
     return 0;
 }

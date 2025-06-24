@@ -8,12 +8,14 @@
 #include <map>
 #include <vector>
 #include <unordered_map>
+#include <memory>
 
 #include "MotorType.hpp"
 #include "MotorConfigType.hpp"
 #include "CanDriver.hpp"
 #include "LcmDriver.hpp"
 #include "Logger.hpp"
+#include "IErrorSink.hpp"
 
 enum MOTOR_MSG_TYPE
 {
@@ -32,7 +34,7 @@ public:
 }
     ~MotorHandler() = default;
 
-    bool init(std::string motorConfigPath);
+    bool init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
     void deInit();
     motorState enableMotor(int motor_id);
     motorState disableMotor(int motor_id);
@@ -46,6 +48,7 @@ private:
     CanDriver& canDriver_;
     LcmDriver& lcmDriver_;
     Logger& logger_;
+    std::shared_ptr<IErrorSink> errorSinkPtr_;
 
     motorState decodeCANFrame(const unsigned char* CAN_reply_msg, int can_id) const;
     motorState writeAndWait(int motor_id, const unsigned char* msg);

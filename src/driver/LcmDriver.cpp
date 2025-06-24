@@ -2,11 +2,11 @@
 #include "LogDTO.hpp"
 #include <chrono>
 
-void LcmDriver::run(const std::atomic<EngineState>& state, std::condition_variable& onErrorCv, std::mutex& onErrorLock){
+void LcmDriver::run(const std::atomic<EngineState>& state, std::condition_variable& stateCv, std::mutex& stateLock){
     while(state.load() != EngineState::SHUTDOWN){
         {
-            std::unique_lock<std::mutex> lock(onErrorLock);
-            onErrorCv.wait(lock, [&]{ return state.load() == EngineState::RUNNING; });
+            std::unique_lock<std::mutex> lock(stateLock);
+            stateCv.wait(lock, [&]{ return state.load() == EngineState::RUNNING; });
         }
         lc_.handle();
     }
@@ -27,16 +27,14 @@ void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::st
     motor_callback_(ge);
 }
 
-int LcmDriver::init(){
+int LcmDriver::init(std::shared_ptr<IErrorSink> errorSinkPtr){
+    errorSinkPtr_ = errorSinkPtr;
     if (!lc_.good())
     {
         return false;
     }
-    isShutdown_ = false;
     lc_.subscribe(JUDGEMENT_RESULT, &LcmDriver::onMessageJudgement, this);
     return true;
 }
 
-void LcmDriver::deInit(){
-    isShutdown_ = true;
-}
+void LcmDriver::deInit(){}

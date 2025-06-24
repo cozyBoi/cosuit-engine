@@ -16,3 +16,5 @@ void Logger::err(const char* msg){
 void Logger::err(std::string msg){
     std::cout << "[ERR]: "  << msg << "\n";
 }
+
+void Logger::flush(){}

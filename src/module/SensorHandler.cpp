@@ -80,7 +80,8 @@ bool SensorHandler::isValidData(int checkSumIdx){
     return (sum & 0xFF) == rawDataList_[checkSumIdx];
 }
 
-bool SensorHandler::init(){
+bool SensorHandler::init(std::shared_ptr<IErrorSink> errorSinkPtr){
+    errorSinkPtr_ = errorSinkPtr;
     canDriver_.setCallback(
         [&](RawDataPtr rawDataPtr){
             this->handle(rawDataPtr);

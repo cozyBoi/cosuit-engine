@@ -12,4 +12,6 @@ public:
     void log(std::string msg);
     void err(const char* msg);
     void err(std::string msg);
+    //TODO
+    void flush();
 };

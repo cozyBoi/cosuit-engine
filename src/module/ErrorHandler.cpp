@@ -15,7 +15,7 @@ void ErrorHandler::deInit(){
     }
 }
 
-void ErrorHandler::handle(std::condition_variable& onErrorCv){
+void ErrorHandler::handle(std::condition_variable& stateCv){
     while(true){
         std::unique_lock<std::mutex> ql(qLock_);
         qEvent_.wait(ql, [&] { return !exceptionQueue_.empty(); });
@@ -45,7 +45,7 @@ void ErrorHandler::handle(std::condition_variable& onErrorCv){
             case ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL:
                 logger_.err(e.what());
                 if(!canDriver_.recovery()){
-                    logger_.err("fail to recovery sensor CAN");
+                    logger_.err("fail to recover sensor CAN");
                     state_.store(EngineState::SHUTDOWN);
                 }
                 break;
@@ -65,12 +65,16 @@ void ErrorHandler::handle(std::condition_variable& onErrorCv){
             break;
         }
         state_.store(EngineState::RUNNING);
-        onErrorCv.notify_all();
+        stateCv.notify_all();
+        logger_.flush();
     }
 }
 
 void ErrorHandler::throwException(std::exception_ptr exception){
     std::lock_guard<std::mutex> lg(qLock_);
+    if(exceptionQueue_.size() >= MAX_ERROR_QUEUE_SIZE){
+        throw std::runtime_error("hard shutdown: too many error to handle");
+    }
     exceptionQueue_.push(exception);
     qEvent_.notify_one();
 }
