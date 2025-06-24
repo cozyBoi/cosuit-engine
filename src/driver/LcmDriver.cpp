@@ -8,7 +8,11 @@ void LcmDriver::run(const std::atomic<EngineState>& state, std::condition_variab
     while(state.load() != EngineState::SHUTDOWN){
         {
             std::unique_lock<std::mutex> lock(stateLock);
-            stateCv.wait(lock, [&]{ return state.load() == EngineState::RUNNING; });
+            stateCv.wait(lock, [&]{
+                auto s = state.load();
+                return s == EngineState::RUNNING || s == EngineState::SHUTDOWN;
+            });
+            if(state.load() == EngineState::SHUTDOWN) break;
         }
         lc_.handle();
     }

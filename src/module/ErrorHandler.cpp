@@ -48,23 +48,22 @@ void ErrorHandler::handle(std::condition_variable& stateCv){
                     logger_.err("fail to recover sensor CAN");
                     state_.store(EngineState::SHUTDOWN);
                 }
+                else{
+                    state_.store(EngineState::RUNNING);
+                }
                 break;
             case ENGINE_ERROR::ErrorCode::MOTOR_UNKNOWN_EVENT:
             case ENGINE_ERROR::ErrorCode::MOTOR_STATE_ERROR:
                 logger_.err(e.what());
+                state_.store(EngineState::SHUTDOWN);
                 if(!stopStrategy_.emergencyStop()){
                     logger_.err("fail to deactive motor");
                 }
-                state_.store(EngineState::SHUTDOWN);
                 break;
             default:
                 break;
             }
         }
-        if(state_.load() == EngineState::SHUTDOWN){
-            break;
-        }
-        state_.store(EngineState::RUNNING);
         stateCv.notify_all();
         logger_.flush();
     }

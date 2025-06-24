@@ -14,7 +14,6 @@
 #include <linux/can/raw.h>
 
 #include <vector>
-#include <unordered_map>
 #include <sys/epoll.h>
 #include <queue>
 #include <memory>
@@ -60,6 +59,7 @@ private:
     std::shared_ptr<IErrorSink> errorSinkPtr_;
     struct epoll_event events_[MAX_EVENTS];
     std::unordered_map<int, std::promise<struct can_frame>> motor_id_to_promise;
+    std::mutex promiseLock_;
     int eventSize_;
     int epollFd_;
     int motorFd_;

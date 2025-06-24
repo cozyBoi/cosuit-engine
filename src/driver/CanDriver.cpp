@@ -88,7 +88,11 @@ void CanDriver::run(const std::atomic<EngineState>& state, std::condition_variab
     {
         {
             std::unique_lock<std::mutex> lock(stateLock);
-            stateCv.wait(lock, [&]{ return state.load() == EngineState::RUNNING; });
+            stateCv.wait(lock, [&]{
+                auto s = state.load();
+                return s == EngineState::RUNNING || s == EngineState::SHUTDOWN;
+            });
+            if(state.load() == EngineState::SHUTDOWN) break;
         }
         int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
         struct can_frame buf;
@@ -97,6 +101,7 @@ void CanDriver::run(const std::atomic<EngineState>& state, std::condition_variab
             int fd = events_[i].data.fd;
             int size = this->read(fd, buf);
             if(fd == motorFd_){
+                std::lock_guard<std::mutex> lg(promiseLock_);
                 motor_id_to_promise[buf.can_id].set_value(std::move(buf));
             }
             else if (size > 0){
@@ -128,11 +133,17 @@ bool CanDriver::write(int fd, int canId, const unsigned char *canMsg)
 std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned char* canMsg){
     std::promise<struct can_frame> p;
     std::future<struct can_frame> f = p.get_future();
-    motor_id_to_promise[motorId] = std::move(p);
+    {
+        std::lock_guard<std::mutex> lg(promiseLock_);
+        motor_id_to_promise[motorId] = std::move(p);
+    }
     if(!write(motorFd_, motorId, canMsg)){
         auto exPtr = std::make_exception_ptr(CanWriteFailException{});
         errorSinkPtr_->throwException(exPtr);
-        motor_id_to_promise[motorId].set_exception(exPtr);
+        {
+            std::lock_guard<std::mutex> lg(promiseLock_);
+            motor_id_to_promise[motorId].set_exception(exPtr);
+        }
     }
     return f;
 }
