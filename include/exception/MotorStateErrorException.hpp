@@ -6,8 +6,8 @@
 
 class MotorStateErrorException : public CustomException {
 public:
-    MotorStateErrorException(ENGINE_ERROR::ErrorCode const errorCode = ENGINE_ERROR::ErrorCode::MOTOR_STATE_ERROR, std::string message = "motor returns error state: ", MOTOR_ERROR::ErrorCode motorErrorCode)
-    : CustomException(errorCode, message), motorErrorCode_(motorErrorCode){
+    MotorStateErrorException(MOTOR_ERROR::ErrorCode motorErrorCode)
+    : CustomException(ENGINE_ERROR::ErrorCode::MOTOR_STATE_ERROR, "motor returns error state: "), motorErrorCode_(motorErrorCode){
         fullMessage_ = CustomException::what();
         fullMessage_ += errorTable_.at(motorErrorCode_);
     }

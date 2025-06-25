@@ -77,8 +77,9 @@ void MotorHandler::control(gaitEvent ge){
         return;
     }
 
-    if(!isValidState(sendDegreeCommand(motor_id, command))){
-        errorSinkPtr_->throwException(std::make_exception_ptr(MotorStateErrorException()));
+    motorState state = sendDegreeCommand(motor_id, command);
+    if(!isValidState(state)){
+        errorSinkPtr_->throwException(std::make_exception_ptr(MotorStateErrorException(state.errorCode)));
     }
 }
 
