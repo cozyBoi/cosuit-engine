@@ -108,11 +108,7 @@ void CanDriver::run(const std::atomic<EngineState>& state, std::condition_variab
             }
             else if (size > 0){
                 RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
-                logger_.log("Can Driver data: ");
-                for(int i = 0; i < buf.can_dlc; i++){
-                    printf("%x ", buf.data[i]);
-                }
-                logger_.log("");
+                logger_.log("Can Driver sensor data arrived");
                 callback_(data);
             }
         }
