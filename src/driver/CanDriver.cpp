@@ -6,35 +6,38 @@
 #include <unistd.h>
 #include <iostream>
 #include <fstream>
+#include <exception>
+#include "CanConfigFailException.hpp"
+#include "CanInitFailException.hpp"
+#include "CanWriteFailException.hpp"
+#include "MotorQueueEmptyException.hpp"
 using json = nlohmann::json;
 
-void CanDriver::init(std::string canConfigPath)
+void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr)
 {
+    errorSinkPtr_ = errorSinkPtr;
     epollFd_ = epoll_create1(0);
-
-    std::ifstream canInterfaceFile(canConfigPath); // {"ARDUINO" : "can0", ...}
+    canConfigPath_= canConfigPath;
+    std::ifstream canInterfaceFile(canConfigPath);
     json canInterface = json::parse(canInterfaceFile);
+    if(!config_.parse(canInterface)){
+        errorSinkPtr_->throwException(std::make_exception_ptr(CanConfigFailException()));
+    }
 
-    for (const auto &[key, val] : canInterface.items())
-    {
-        std::string value = val;
-        int fd = addCan(value);
-        sockFds_.push_back(fd);
-        if(key == "MOTOR"){
-            motorFd_ = fd;
-        }
+    int fd = addCan(config_.arduinoCanName);
+    sensorFd_ = fd;
+
+    fd = addCan(config_.motorCanName);
+    motorFd_ = fd;
+    if(sensorFd_ < 0 || motorFd_ < 0){
+        errorSinkPtr_->throwException(std::make_exception_ptr(CanInitFailException()));
     }
 }
 
 void CanDriver::deinit()
 {
-    for (auto &sockFd : sockFds_)
-    {
-        if (close(sockFd) < 0)
-        {
-            perror("CANInterface: Error Closing CAN Socket.");
-        }
-    }
+    close(sensorFd_);
+    close(motorFd_);
 }
 
 int CanDriver::addCan(std::string interfaceName)
@@ -49,7 +52,6 @@ int CanDriver::addCan(std::string interfaceName)
     sockFd = socket(PF_CAN, SOCK_RAW, CAN_RAW);
     if (sockFd == -1)
     {
-        logger_.log("can't get CAN fd");
         return -1;
     }
 
@@ -59,7 +61,6 @@ int CanDriver::addCan(std::string interfaceName)
 
     if (ioctl(sockFd, SIOCGIFINDEX, &ifr) < 0)
     {
-        logger_.log("can't ioctl");
         return -1;
     }
 
@@ -68,7 +69,6 @@ int CanDriver::addCan(std::string interfaceName)
 
     if (bind(sockFd, reinterpret_cast<struct sockaddr *>(&canAddr), sizeof(canAddr)) < 0)
     {
-        logger_.log("can't bind CAN");
         return -1;
     }
 
@@ -76,7 +76,6 @@ int CanDriver::addCan(std::string interfaceName)
     events_[eventSize_].data.fd = sockFd;
     if (epoll_ctl(epollFd_, EPOLL_CTL_ADD, sockFd, &events_[eventSize_]) < 0)
     {
-        logger_.log("can't epoll ctl");
         return -1;
     }
     eventSize_++;
@@ -84,26 +83,32 @@ int CanDriver::addCan(std::string interfaceName)
     return sockFd;
 }
 
-void CanDriver::run()
+void CanDriver::run(const std::atomic<EngineState>& state, std::condition_variable& stateCv, std::mutex& stateLock)
 {
-    while (true)
+    while (state.load() != EngineState::SHUTDOWN)
     {
+        {
+            std::unique_lock<std::mutex> lock(stateLock);
+            stateCv.wait(lock, [&]{
+                return state.load() == EngineState::RUNNING || state.load() == EngineState::SHUTDOWN;
+            });
+            if(state.load() == EngineState::SHUTDOWN) break;
+        }
         int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
         struct can_frame buf;
         for (int i = 0; i < nfds; ++i)
         {
             int fd = events_[i].data.fd;
             int size = this->read(fd, buf);
-            printf("read size: %d, can_id: %x\n", size, buf.can_id);
             if(fd == motorFd_){
-                // motor
-                // TODO 인덱스 에러 감지
-                printf("get motor's state response!\n");
-                motor_id_to_promise[buf.can_id].set_value(std::move(buf));
+                if(motorIdToPromiseQ_[buf.can_id].size() == 0){
+                    errorSinkPtr_->throwException(std::make_exception_ptr(MotorQueueEmptyException()));
+                }
+                motorIdToPromiseQ_[buf.can_id].popFront().set_value(std::move(buf));
             }
             else if (size > 0){
-                // sensor
                 RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
+                logger_.log("Can Driver sensor data arrived");
                 callback_(data);
             }
         }
@@ -129,11 +134,25 @@ bool CanDriver::write(int fd, int canId, const unsigned char *canMsg)
 }
 
 std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned char* canMsg){
-    if(!write(motorFd_, motorId, canMsg)){
-        logger_.err("fail to write to motor with id : " + std::to_string(motorId));
-    }
     std::promise<struct can_frame> p;
     std::future<struct can_frame> f = p.get_future();
-    motor_id_to_promise[motorId] = std::move(p);
+    motorIdToPromiseQ_[motorId].push(std::move(p));
+    if(!write(motorFd_, motorId, canMsg)){
+        auto exPtr = std::make_exception_ptr(CanWriteFailException{});
+        errorSinkPtr_->throwException(exPtr);
+        p.set_exception(exPtr);
+    }
     return f;
+}
+
+bool CanDriver::recovery(){
+    if(close(sensorFd_) < 0){
+        return false;
+    }
+    int fd = addCan(config_.arduinoCanName);
+    if(fd < 0){
+        return false;
+    }
+    sensorFd_ = fd;
+    return true;
 }

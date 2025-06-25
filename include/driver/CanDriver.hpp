@@ -14,14 +14,22 @@
 #include <linux/can/raw.h>
 
 #include <vector>
-#include <unordered_map>
 #include <sys/epoll.h>
 #include <queue>
 #include <memory>
 #include <functional>
 #include <future>
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <memory>
 
+#include "EngineState.hpp"
+#include "CanConfigType.hpp"
 #include "Logger.hpp"
+#include "IErrorSink.hpp"
+#include "IRecoveryStrategy.hpp"
+#include "SyncQueue.hpp"
 
 #define MAX_EVENTS 10
 #define CAN_FRAME_SIZE 8
@@ -29,18 +37,19 @@
 using RawData = std::vector<unsigned char>;
 using RawDataPtr = std::shared_ptr<RawData>;
 
-class CanDriver {
+class CanDriver : public IRecoveryStrategy {
 public:
-    CanDriver(Logger logger) : logger_(logger), eventSize_(0){}
+    CanDriver(Logger& logger) : logger_(logger), eventSize_(0){}
     ~CanDriver(){}
     
-    void init(std::string canConfigPath);
+    void init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
     void deinit();
     int addCan(std::string interfaceName);
-    void run();
+    void run(const std::atomic<EngineState>&, std::condition_variable&, std::mutex&);
     int read(int fd, struct can_frame& canMsg);
     bool write(int fd, int canId, const unsigned char* canMsg);
     std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);
+    bool recovery();
 
     void setCallback(std::function<void(RawDataPtr)> cb) {
         callback_ = cb;
@@ -48,12 +57,15 @@ public:
     
 private:
     Logger& logger_;
-	std::vector<int> sockFds_;
+    std::shared_ptr<IErrorSink> errorSinkPtr_;
     struct epoll_event events_[MAX_EVENTS];
-    std::unordered_map<int, std::promise<struct can_frame>> motor_id_to_promise;
+    std::unordered_map<int, SyncQueue<std::promise<struct can_frame>>> motorIdToPromiseQ_;
     int eventSize_;
     int epollFd_;
     int motorFd_;
+    int sensorFd_;
+    std::string canConfigPath_;
+    CanConfig config_;
 
     std::function<void(RawDataPtr)> callback_;
 };

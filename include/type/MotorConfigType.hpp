@@ -9,7 +9,6 @@ class MotorConfig {
 public:
     bool parse(json motorJson){
         for (const auto &[key, val] : motorJson.items()){
-            std::cout << "key " << key << " value " << val << "\n";
             std::string keyStr = key;
             if(keyStr == "LEFT_MOTOR_ID"){
                 left_motor_id = val;
@@ -28,7 +27,6 @@ public:
             }
             else if(keyStr == "ACTIVE_COMMAND"){
                 for (const auto &[k, v] : motorJson["ACTIVE_COMMAND"].items()){
-                    std::cout << "k " << k << " v " << v << "\n";
                     std::string kStr = k;
                     if(kStr == "P_DES"){
                         activeCmd.p_des = v;
@@ -49,7 +47,6 @@ public:
             }
             else if(keyStr == "DEACTIVE_COMMAND"){
                 for (const auto &[k, v] : motorJson["DEACTIVE_COMMAND"].items()){
-                    std::cout << "k " << k << " v " << v << "\n";
                     std::string kStr = k;
                     if(kStr == "P_DES"){
                         activeCmd.p_des = v;

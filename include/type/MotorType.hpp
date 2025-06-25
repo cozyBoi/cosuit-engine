@@ -1,10 +1,12 @@
 #pragma once
+#include "MotorErrorCode.hpp"
 
 struct motorState {
     int motor_id;
     float position;
     float velocity;
     float torque;
+    MOTOR_ERROR::ErrorCode errorCode;
 };
 
 struct motorCommand {
