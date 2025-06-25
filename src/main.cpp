@@ -36,6 +36,7 @@ int main(int argc, char **argv){
     motorHandler.init(argv[2], errorHandler);
 
     state.store(EngineState::RUNNING);
+    waitCv.notify_all();
 
     canThread.join();
     lcmThread.join();

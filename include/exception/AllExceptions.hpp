@@ -11,3 +11,4 @@
 #include "MotorStateErrorException.hpp"
 #include "MotorUnknownEventException.hpp"
 #include "SensorChecksumFailException.hpp"
+#include "MotorQueueEmptyException.hpp"

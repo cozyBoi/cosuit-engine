@@ -77,6 +77,8 @@ void MotorHandler::control(gaitEvent ge){
         return;
     }
 
+    logger_.log("data send to motor");
+
     motorState state = sendDegreeCommand(motor_id, command);
     if(!isValidState(state)){
         errorSinkPtr_->throwException(std::make_exception_ptr(MotorStateErrorException(state.errorCode)));
@@ -88,6 +90,7 @@ motorState MotorHandler::writeAndWait(int motor_id, const unsigned char* msg){
     std::future<struct can_frame> futureResponse = canDriver_.writeMotor(motor_id, msg);
     try{
         if (futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS)) == std::future_status::ready) {
+            logger_.log("successfully get data from future without timeout");
             struct can_frame response = futureResponse.get();
             state = decodeCANFrame(response.data, motor_id);
         }

@@ -29,6 +29,7 @@
 #include "Logger.hpp"
 #include "IErrorSink.hpp"
 #include "IRecoveryStrategy.hpp"
+#include "SyncQueue.hpp"
 
 #define MAX_EVENTS 10
 #define CAN_FRAME_SIZE 8
@@ -58,8 +59,7 @@ private:
     Logger& logger_;
     std::shared_ptr<IErrorSink> errorSinkPtr_;
     struct epoll_event events_[MAX_EVENTS];
-    std::unordered_map<int, std::promise<struct can_frame>> motor_id_to_promise;
-    std::mutex promiseLock_;
+    std::unordered_map<int, SyncQueue<std::promise<struct can_frame>>> motorIdToPromiseQ_;
     int eventSize_;
     int epollFd_;
     int motorFd_;

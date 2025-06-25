@@ -10,6 +10,7 @@
 #include "CanConfigFailException.hpp"
 #include "CanInitFailException.hpp"
 #include "CanWriteFailException.hpp"
+#include "MotorQueueEmptyException.hpp"
 using json = nlohmann::json;
 
 void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr)
@@ -100,11 +101,18 @@ void CanDriver::run(const std::atomic<EngineState>& state, std::condition_variab
             int fd = events_[i].data.fd;
             int size = this->read(fd, buf);
             if(fd == motorFd_){
-                std::lock_guard<std::mutex> lg(promiseLock_);
-                motor_id_to_promise[buf.can_id].set_value(std::move(buf));
+                if(motorIdToPromiseQ_[buf.can_id].size() == 0){
+                    errorSinkPtr_->throwException(std::make_exception_ptr(MotorQueueEmptyException()));
+                }
+                motorIdToPromiseQ_[buf.can_id].popFront().set_value(std::move(buf));
             }
             else if (size > 0){
                 RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
+                logger_.log("Can Driver data: ");
+                for(int i = 0; i < buf.can_dlc; i++){
+                    printf("%x ", buf.data[i]);
+                }
+                logger_.log("");
                 callback_(data);
             }
         }
@@ -132,17 +140,11 @@ bool CanDriver::write(int fd, int canId, const unsigned char *canMsg)
 std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned char* canMsg){
     std::promise<struct can_frame> p;
     std::future<struct can_frame> f = p.get_future();
-    {
-        std::lock_guard<std::mutex> lg(promiseLock_);
-        motor_id_to_promise[motorId] = std::move(p);
-    }
+    motorIdToPromiseQ_[motorId].push(std::move(p));
     if(!write(motorFd_, motorId, canMsg)){
         auto exPtr = std::make_exception_ptr(CanWriteFailException{});
         errorSinkPtr_->throwException(exPtr);
-        {
-            std::lock_guard<std::mutex> lg(promiseLock_);
-            motor_id_to_promise[motorId].set_exception(exPtr);
-        }
+        p.set_exception(exPtr);
     }
     return f;
 }
