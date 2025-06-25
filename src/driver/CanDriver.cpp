@@ -89,8 +89,7 @@ void CanDriver::run(const std::atomic<EngineState>& state, std::condition_variab
         {
             std::unique_lock<std::mutex> lock(stateLock);
             stateCv.wait(lock, [&]{
-                auto s = state.load();
-                return s == EngineState::RUNNING || s == EngineState::SHUTDOWN;
+                return state.load() == EngineState::RUNNING || state.load() == EngineState::SHUTDOWN;
             });
             if(state.load() == EngineState::SHUTDOWN) break;
         }

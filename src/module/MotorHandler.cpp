@@ -8,6 +8,7 @@
 #include "MotorConfigFailException.hpp"
 #include "MotorInitFailException.hpp"
 #include "MotorUnknownEventException.hpp"
+#include "MotorStateErrorException.hpp"
 using json = nlohmann::json;
 
 void MotorHandler::init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr){
@@ -60,19 +61,24 @@ void MotorHandler::control(gaitEvent ge){
         command = config_.deactiveCmd;
     }
     else{
-        errorSinkPtr_->throwException(std::make_exception_ptr(MotorUnknownEvent()));
+        errorSinkPtr_->throwException(std::make_exception_ptr(MotorUnknownEventException()));
         return;
     }
 
+    int motor_id;
     if(ge.ls == legSide::LEFT){
-        sendDegreeCommand(left_motor_id_, command);
+        motor_id = left_motor_id_;
     }
     else if(ge.ls == legSide::RIGHT){
-        sendDegreeCommand(right_motor_id_, command);
+        motor_id = right_motor_id_;
     }
     else{
-        errorSinkPtr_->throwException(std::make_exception_ptr(MotorUnknownEvent()));
+        errorSinkPtr_->throwException(std::make_exception_ptr(MotorUnknownEventException()));
         return;
+    }
+
+    if(!isValidState(sendDegreeCommand(motor_id, command))){
+        errorSinkPtr_->throwException(std::make_exception_ptr(MotorStateErrorException()));
     }
 }
 

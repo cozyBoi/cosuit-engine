@@ -6,12 +6,16 @@
 
 class MotorStateErrorException : public CustomException {
 public:
-    MotorStateErrorException(ENGINE_ERROR::ErrorCode const errorCode, std::string message, MOTOR_ERROR::ErrorCode motorErrorCode)
-    : CustomException(
-        ENGINE_ERROR::ErrorCode::MOTOR_STATE_ERROR,
-        "motor returns error state: " + errorTable_.at(motorErrorCode)
-    ), motorErrorCode_(motorErrorCode){}
+    MotorStateErrorException(ENGINE_ERROR::ErrorCode const errorCode = ENGINE_ERROR::ErrorCode::MOTOR_STATE_ERROR, std::string message = "motor returns error state: ", MOTOR_ERROR::ErrorCode motorErrorCode)
+    : CustomException(errorCode, message), motorErrorCode_(motorErrorCode){
+        fullMessage_ = CustomException::what();
+        fullMessage_ += errorTable_.at(motorErrorCode_);
+    }
+    const char* what() const noexcept override {
+        return fullMessage_.c_str();
+    }
 protected:
+    std::string fullMessage_;
     MOTOR_ERROR::ErrorCode motorErrorCode_;
 private:
     const std::unordered_map<MOTOR_ERROR::ErrorCode, std::string> errorTable_ = {
