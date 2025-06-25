@@ -5,16 +5,18 @@
 void SensorHandler::handle(RawDataPtr rawDataPtr){
     std::lock_guard<std::mutex> lock(mutex_);
     rawDataList_.insert(rawDataList_.end(), rawDataPtr->begin(), rawDataPtr->end());
+    printf("rawDataList size %d\n", rawDataList_.size());
     if(rawDataList_.size() >= PACKET_NUM){
         int i = 0;
         std::vector<Imu> imuList = parseImu(rawDataList_, i);
         std::vector<Fsr> fsrList = parseFsr(rawDataList_, i);
         std::vector<Dist> distList = parseDist(rawDataList_, i);
+        rawDataList_.clear();
+        
         if(!isValidData(i)){
             errorSinkPtr_->throwException(std::make_exception_ptr(SensorChecksumFailException()));
             return;
         }
-        rawDataList_.clear();
         lcmDriver_.publishSensor(imuList);
     }
 }
