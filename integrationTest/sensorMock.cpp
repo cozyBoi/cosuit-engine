@@ -69,7 +69,7 @@ std::vector<can_frame> makeRightData() {
     can_frame last{};
     last.can_id = 0x24;
     last.can_dlc = 1;
-    last.data[0] = 0x58;
+    last.data[0] = 0x57;
     data.push_back(last);
     return data;
 }
