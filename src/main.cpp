@@ -11,11 +11,14 @@
 #include "MotorConfigType.hpp"
 #include "Logger.hpp"
 #include "EngineState.hpp"
+#include "StateContext.hpp"
 
 int main(int argc, char **argv){
     std::atomic<EngineState> state(EngineState::INIT);
-    std::condition_variable waitCv;
+    std::condition_variable cv;
     std::mutex stateLock;
+    StateContext context(state, cv, stateLock);
+
     lcm::LCM lc;
     Logger logger;
     MotorConfig motorConfig;
@@ -25,9 +28,9 @@ int main(int argc, char **argv){
     MotorHandler motorHandler(canDriver, lcmDriver, logger, motorConfig);
     std::shared_ptr<ErrorHandler> errorHandler = std::make_shared<ErrorHandler>(sensorHandler, motorHandler, logger, state);
     
-    std::thread lcmThread([&]() { lcmDriver.run(state, waitCv, stateLock); });
-    std::thread canThread([&]() { canDriver.run(state, waitCv, stateLock); });
-    std::thread errorHandlerThread([&]() { errorHandler->handle(waitCv); });
+    std::thread lcmThread([&]() { lcmDriver.run(context); });
+    std::thread canThread([&]() { canDriver.run(context); });
+    std::thread errorHandlerThread([&]() { errorHandler->handle(context); });
 
     lcmDriver.init(errorHandler);
     canDriver.init(argv[1], errorHandler);
@@ -36,7 +39,7 @@ int main(int argc, char **argv){
     motorHandler.init(argv[2], errorHandler);
 
     state.store(EngineState::RUNNING);
-    waitCv.notify_all();
+    context.wakeUpAll();
 
     canThread.join();
     lcmThread.join();

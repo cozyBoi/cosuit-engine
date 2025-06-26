@@ -4,15 +4,9 @@
 #include <exception>
 #include "LcmInitFailException.hpp"
 
-void LcmDriver::run(const std::atomic<EngineState>& state, std::condition_variable& stateCv, std::mutex& stateLock){
-    while(state.load() != EngineState::SHUTDOWN){
-        {
-            std::unique_lock<std::mutex> lock(stateLock);
-            stateCv.wait(lock, [&]{
-                return state.load() == EngineState::RUNNING || state.load() == EngineState::SHUTDOWN;
-            });
-            if(state.load() == EngineState::SHUTDOWN) break;
-        }
+void LcmDriver::run(const StateContext& context){
+    while(true){
+        if(!context.waitUntilRunning()) break;
         lc_.handle();
     }
 }

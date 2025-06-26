@@ -15,7 +15,7 @@ void ErrorHandler::deInit(){
     }
 }
 
-void ErrorHandler::handle(std::condition_variable& stateCv){
+void ErrorHandler::handle(StateContext& context){
     while(true){
         std::unique_lock<std::mutex> ql(qLock_);
         qEvent_.wait(ql, [&] { return !exceptionQueue_.empty(); });
@@ -24,7 +24,7 @@ void ErrorHandler::handle(std::condition_variable& stateCv){
         exceptionQueue_.pop();
         ql.unlock();
 
-        state_.store(EngineState::ERROR);
+        context.makeError();
         try {
             if (eptr) std::rethrow_exception(eptr);
         } catch (const CustomException& e){
@@ -35,21 +35,18 @@ void ErrorHandler::handle(std::condition_variable& stateCv){
             case ENGINE_ERROR::ErrorCode::CAN_INIT_FAIL:
             case ENGINE_ERROR::ErrorCode::MOTOR_CONFIG_FAIL:
             case ENGINE_ERROR::ErrorCode::MOTOR_INIT_FAIL:
-                logger_.err(e.what());
-                state_.store(EngineState::SHUTDOWN);
-                break;
             case ENGINE_ERROR::ErrorCode::CAN_WRITE_FAIL:
                 logger_.err(e.what());
-                state_.store(EngineState::SHUTDOWN);
+                context.makeShutdown();
                 break;
             case ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL:
                 logger_.err(e.what());
                 if(!recoveryStrategy_.recovery()){
                     logger_.err("fail to recover sensor CAN");
-                    state_.store(EngineState::SHUTDOWN);
+                    context.makeShutdown();
                 }
                 else{
-                    state_.store(EngineState::RUNNING);
+                    context.makeRunning();
                 }
                 break;
             case ENGINE_ERROR::ErrorCode::MOTOR_UNKNOWN_EVENT:
@@ -58,14 +55,14 @@ void ErrorHandler::handle(std::condition_variable& stateCv){
             case ENGINE_ERROR::ErrorCode::MOTOR_QUEUE_EMPTY:
             default:
                 logger_.err(e.what());
-                state_.store(EngineState::SHUTDOWN);
+                context.makeShutdown();
                 if(!stopStrategy_.emergencyStop()){
                     logger_.err("fail to deactive motor");
                 }
                 break;
             }
         }
-        stateCv.notify_all();
+        context.wakeUpAll();
         logger_.flush();
     }
 }

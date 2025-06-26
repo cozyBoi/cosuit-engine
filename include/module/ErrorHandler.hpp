@@ -10,6 +10,7 @@
 #include "IErrorSink.hpp"
 #include "IEmergencyStopStrategy.hpp"
 #include "IRecoveryStrategy.hpp"
+#include "StateContext.hpp"
 
 #define MAX_ERROR_QUEUE_SIZE 10
 
@@ -20,7 +21,7 @@ public:
     ~ErrorHandler() = default;
     void init();
     void deInit();
-    void handle(std::condition_variable& onErrorCv);
+    void handle(StateContext& context);
     void throwException(std::exception_ptr);
     
 private:

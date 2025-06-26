@@ -31,6 +31,7 @@
 #include "IRecoveryStrategy.hpp"
 #include "SyncQueue.hpp"
 #include "SensorType.hpp"
+#include "StateContext.hpp"
 
 #define MAX_EVENTS 10
 #define CAN_FRAME_SIZE 8
@@ -46,7 +47,7 @@ public:
     void init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
     void deinit();
     int addCan(std::string interfaceName);
-    void run(const std::atomic<EngineState>&, std::condition_variable&, std::mutex&);
+    void run(const StateContext& context);
     int read(int fd, struct can_frame& canMsg);
     bool write(int fd, int canId, const unsigned char* canMsg);
     std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);
