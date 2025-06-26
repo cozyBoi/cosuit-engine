@@ -82,6 +82,10 @@ add_executable(motorMock integrationTest/motorMock.cpp)
 target_include_directories(motorMock PRIVATE ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(motorMock lcm)
 
+add_executable(sensorMock integrationTest/sensorMock.cpp)
+target_include_directories(sensorMock PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(sensorMock lcm)
+
 # add_executable(motorActivator integrationTest/motorActivator.cpp)
 # target_include_directories(motorActivator PRIVATE ${PROJECT_SOURCE_DIR}/include)
 # target_link_libraries(motorActivator lcm)

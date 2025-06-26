@@ -1,23 +1,52 @@
 #include "SensorHandler.hpp"
 #include <exception>
 #include "SensorChecksumFailException.hpp"
+#include "SensorErrorException.hpp"
 
-void SensorHandler::handle(RawDataPtr rawDataPtr){
+void SensorHandler::handle(int canId, RawDataPtr rawDataPtr){
     std::lock_guard<std::mutex> lock(mutex_);
-    rawDataList_.insert(rawDataList_.end(), rawDataPtr->begin(), rawDataPtr->end());
-    if(rawDataList_.size() >= PACKET_NUM){
-        int i = 0;
-        std::vector<Imu> imuList = parseImu(rawDataList_, i);
-        std::vector<Fsr> fsrList = parseFsr(rawDataList_, i);
-        std::vector<Dist> distList = parseDist(rawDataList_, i);
-        rawDataList_.clear();
-
-        if(!isValidData(i)){
-            errorSinkPtr_->throwException(std::make_exception_ptr(SensorChecksumFailException()));
-            return;
-        }
-        lcmDriver_.publishSensor(imuList);
+    printf("canID %x, lSize %d, rSize %d\n", canId, leftDataList_.size(), rightDataList_.size());
+    if(isLeftSensorData(canId)){
+        extract(leftDataList_, rawDataPtr);
     }
+    else if(isRightSensorData(canId)){
+        extract(rightDataList_, rawDataPtr);
+    }
+    else{
+        errorSinkPtr_->throwException(std::make_exception_ptr(SensorErrorException()));
+    }
+
+    if(leftDataList_.size() >= PACKET_NUM && rightDataList_.size() >= PACKET_NUM){
+        try{
+            load(translate(leftDataList_), translate(rightDataList_));
+        }
+        catch(const SensorChecksumFailException& e){
+            errorSinkPtr_->throwException(std::make_exception_ptr(e));
+        }
+    }
+}
+
+void SensorHandler::extract(RawData& buf, RawDataPtr input){
+    buf.insert(buf.end(), input->begin(), input->end());
+}
+
+std::vector<Imu> SensorHandler::translate(RawData& buf) {
+    int i = 0;
+    std::vector<Imu> imuList = parseImu(buf, i);
+    std::vector<Fsr> fsrList = parseFsr(buf, i);
+    std::vector<Dist> distList = parseDist(buf, i);
+
+    if(!isValidData(buf, i)){
+        buf.clear();
+        throw SensorChecksumFailException();
+    }
+    buf.clear();
+
+    return imuList;
+}
+
+void SensorHandler::load(std::vector<Imu> left, std::vector<Imu> right){
+   lcmDriver_.publishSensor(left, right);
 }
 
 int SensorHandler::combinePair(const RawData& data, int& idx) {
@@ -74,26 +103,39 @@ std::vector<Dist> SensorHandler::parseDist(const RawData& rawDataList, int& idx)
     return distList;
 }
 
-bool SensorHandler::isValidData(int checkSumIdx){
+bool SensorHandler::isValidData(RawData& rawDataList, int checkSumIdx){
     int sum = 0;
     //check, sum all the bytes == checksum 
     for(int i = 0; i < checkSumIdx; i++){
-        int byte = rawDataList_[i];
+        int byte = rawDataList[i];
         sum += byte;
     }
-    return (sum & 0xFF) == rawDataList_[checkSumIdx];
+    return (sum & 0xFF) == rawDataList[checkSumIdx];
 }
 
 bool SensorHandler::init(std::shared_ptr<IErrorSink> errorSinkPtr){
     errorSinkPtr_ = errorSinkPtr;
     canDriver_.setCallback(
-        [&](RawDataPtr rawDataPtr){
-            this->handle(rawDataPtr);
+        [&](int canId, RawDataPtr rawDataPtr){
+            this->handle(canId, rawDataPtr);
         }
     );
+    unsigned char dummyMsg = 0;
+    canDriver_.writeSensor(SENSOR_PROTO::SEND_START, &dummyMsg);
     return true;
 }
 
 bool SensorHandler::deInit(){
+    unsigned char dummyMsg = 0;
+    canDriver_.writeSensor(SENSOR_PROTO::SEND_STOP, &dummyMsg);
+    return true;
+}
+
+bool SensorHandler::recovery(){
+    unsigned char dummy = 0;
+    canDriver_.writeSensor(SENSOR_PROTO::SEND_STOP, &dummy);
+    leftDataList_.clear();
+    rightDataList_.clear();
+    canDriver_.writeSensor(SENSOR_PROTO::SEND_START, &dummy);
     return true;
 }

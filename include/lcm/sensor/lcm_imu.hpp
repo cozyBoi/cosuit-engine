@@ -11,6 +11,8 @@
 
 #include "sensor/imu_data.hpp"
 #include "sensor/imu_data.hpp"
+#include "sensor/imu_data.hpp"
+#include "sensor/imu_data.hpp"
 
 namespace sensor
 {
@@ -18,9 +20,13 @@ namespace sensor
 class lcm_imu
 {
     public:
-        sensor::imu_data shank;
+        sensor::imu_data left_shank;
 
-        sensor::imu_data thigh;
+        sensor::imu_data left_thigh;
+
+        sensor::imu_data right_shank;
+
+        sensor::imu_data right_thigh;
 
         int64_t    timestamp;
 
@@ -120,10 +126,16 @@ int lcm_imu::_encodeNoHash(void *buf, int offset, int maxlen) const
 {
     int pos = 0, tlen;
 
-    tlen = this->shank._encodeNoHash(buf, offset + pos, maxlen - pos);
+    tlen = this->left_shank._encodeNoHash(buf, offset + pos, maxlen - pos);
     if(tlen < 0) return tlen; else pos += tlen;
 
-    tlen = this->thigh._encodeNoHash(buf, offset + pos, maxlen - pos);
+    tlen = this->left_thigh._encodeNoHash(buf, offset + pos, maxlen - pos);
+    if(tlen < 0) return tlen; else pos += tlen;
+
+    tlen = this->right_shank._encodeNoHash(buf, offset + pos, maxlen - pos);
+    if(tlen < 0) return tlen; else pos += tlen;
+
+    tlen = this->right_thigh._encodeNoHash(buf, offset + pos, maxlen - pos);
     if(tlen < 0) return tlen; else pos += tlen;
 
     tlen = __int64_t_encode_array(buf, offset + pos, maxlen - pos, &this->timestamp, 1);
@@ -136,10 +148,16 @@ int lcm_imu::_decodeNoHash(const void *buf, int offset, int maxlen)
 {
     int pos = 0, tlen;
 
-    tlen = this->shank._decodeNoHash(buf, offset + pos, maxlen - pos);
+    tlen = this->left_shank._decodeNoHash(buf, offset + pos, maxlen - pos);
     if(tlen < 0) return tlen; else pos += tlen;
 
-    tlen = this->thigh._decodeNoHash(buf, offset + pos, maxlen - pos);
+    tlen = this->left_thigh._decodeNoHash(buf, offset + pos, maxlen - pos);
+    if(tlen < 0) return tlen; else pos += tlen;
+
+    tlen = this->right_shank._decodeNoHash(buf, offset + pos, maxlen - pos);
+    if(tlen < 0) return tlen; else pos += tlen;
+
+    tlen = this->right_thigh._decodeNoHash(buf, offset + pos, maxlen - pos);
     if(tlen < 0) return tlen; else pos += tlen;
 
     tlen = __int64_t_decode_array(buf, offset + pos, maxlen - pos, &this->timestamp, 1);
@@ -151,8 +169,10 @@ int lcm_imu::_decodeNoHash(const void *buf, int offset, int maxlen)
 int lcm_imu::_getEncodedSizeNoHash() const
 {
     int enc_size = 0;
-    enc_size += this->shank._getEncodedSizeNoHash();
-    enc_size += this->thigh._getEncodedSizeNoHash();
+    enc_size += this->left_shank._getEncodedSizeNoHash();
+    enc_size += this->left_thigh._getEncodedSizeNoHash();
+    enc_size += this->right_shank._getEncodedSizeNoHash();
+    enc_size += this->right_thigh._getEncodedSizeNoHash();
     enc_size += __int64_t_encoded_array_size(NULL, 1);
     return enc_size;
 }
@@ -165,7 +185,9 @@ uint64_t lcm_imu::_computeHash(const __lcm_hash_ptr *p)
             return 0;
     const __lcm_hash_ptr cp = { p, lcm_imu::getHash };
 
-    uint64_t hash = 0x8021e37c2af945baLL +
+    uint64_t hash = 0x7c20a3b48405f003LL +
+         sensor::imu_data::_computeHash(&cp) +
+         sensor::imu_data::_computeHash(&cp) +
          sensor::imu_data::_computeHash(&cp) +
          sensor::imu_data::_computeHash(&cp);
 

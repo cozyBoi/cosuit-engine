@@ -13,7 +13,9 @@ struct imu_data {
 }
 
 struct lcm_imu {
-    sensor.imu_data shank;
-    sensor.imu_data thigh;
+    sensor.imu_data left_shank;
+    sensor.imu_data left_thigh;
+    sensor.imu_data right_shank;
+    sensor.imu_data right_thigh;
     int64_t timestamp;
 }
