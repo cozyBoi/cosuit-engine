@@ -17,14 +17,17 @@ void LcmDriver::run(const std::atomic<EngineState>& state, std::condition_variab
     }
 }
 
-void LcmDriver::publishSensor(std::vector<Imu>& imuList){
-    if(imuList.size() != 2) return;
-    sensor::lcm_imu sensor_data;
-    sensor_data.shank = imuList[0].to_lcm_msg();
-    sensor_data.thigh = imuList[1].to_lcm_msg();
-    sensor_data.timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+void LcmDriver::publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList){
+    if(leftImuList.size() != 2 || rightImuList.size() != 2) return;
+    sensor::lcm_imu sensorData;
+    sensorData.left_shank = leftImuList[0].to_lcm_msg();
+    sensorData.left_thigh = leftImuList[1].to_lcm_msg();
+    sensorData.right_shank = rightImuList[0].to_lcm_msg();
+    sensorData.right_thigh= rightImuList[1].to_lcm_msg();
+    sensorData.timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch()).count();
-    lc_.publish(SENSOR_CHANNEL, &sensor_data);
+    logger_.log("publish sensor data");
+    lc_.publish(SENSOR_CHANNEL, &sensorData);
 }
 
 void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg){

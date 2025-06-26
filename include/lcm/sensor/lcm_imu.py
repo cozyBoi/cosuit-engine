@@ -11,16 +11,20 @@ import sensor
 
 class lcm_imu(object):
 
-    __slots__ = ["shank", "thigh", "timestamp"]
+    __slots__ = ["left_shank", "left_thigh", "right_shank", "right_thigh", "timestamp"]
 
-    __typenames__ = ["sensor.imu_data", "sensor.imu_data", "int64_t"]
+    __typenames__ = ["sensor.imu_data", "sensor.imu_data", "sensor.imu_data", "sensor.imu_data", "int64_t"]
 
-    __dimensions__ = [None, None, None]
+    __dimensions__ = [None, None, None, None, None]
 
     def __init__(self):
-        self.shank = sensor.imu_data()
+        self.left_shank = sensor.imu_data()
         """ LCM Type: sensor.imu_data """
-        self.thigh = sensor.imu_data()
+        self.left_thigh = sensor.imu_data()
+        """ LCM Type: sensor.imu_data """
+        self.right_shank = sensor.imu_data()
+        """ LCM Type: sensor.imu_data """
+        self.right_thigh = sensor.imu_data()
         """ LCM Type: sensor.imu_data """
         self.timestamp = 0
         """ LCM Type: int64_t """
@@ -32,10 +36,14 @@ class lcm_imu(object):
         return buf.getvalue()
 
     def _encode_one(self, buf):
-        assert self.shank._get_packed_fingerprint() == sensor.imu_data._get_packed_fingerprint()
-        self.shank._encode_one(buf)
-        assert self.thigh._get_packed_fingerprint() == sensor.imu_data._get_packed_fingerprint()
-        self.thigh._encode_one(buf)
+        assert self.left_shank._get_packed_fingerprint() == sensor.imu_data._get_packed_fingerprint()
+        self.left_shank._encode_one(buf)
+        assert self.left_thigh._get_packed_fingerprint() == sensor.imu_data._get_packed_fingerprint()
+        self.left_thigh._encode_one(buf)
+        assert self.right_shank._get_packed_fingerprint() == sensor.imu_data._get_packed_fingerprint()
+        self.right_shank._encode_one(buf)
+        assert self.right_thigh._get_packed_fingerprint() == sensor.imu_data._get_packed_fingerprint()
+        self.right_thigh._encode_one(buf)
         buf.write(struct.pack(">q", self.timestamp))
 
     @staticmethod
@@ -51,8 +59,10 @@ class lcm_imu(object):
     @staticmethod
     def _decode_one(buf):
         self = lcm_imu()
-        self.shank = sensor.imu_data._decode_one(buf)
-        self.thigh = sensor.imu_data._decode_one(buf)
+        self.left_shank = sensor.imu_data._decode_one(buf)
+        self.left_thigh = sensor.imu_data._decode_one(buf)
+        self.right_shank = sensor.imu_data._decode_one(buf)
+        self.right_thigh = sensor.imu_data._decode_one(buf)
         self.timestamp = struct.unpack(">q", buf.read(8))[0]
         return self
 
@@ -60,7 +70,7 @@ class lcm_imu(object):
     def _get_hash_recursive(parents):
         if lcm_imu in parents: return 0
         newparents = parents + [lcm_imu]
-        tmphash = (0x8021e37c2af945ba+ sensor.imu_data._get_hash_recursive(newparents)+ sensor.imu_data._get_hash_recursive(newparents)) & 0xffffffffffffffff
+        tmphash = (0x7c20a3b48405f003+ sensor.imu_data._get_hash_recursive(newparents)+ sensor.imu_data._get_hash_recursive(newparents)+ sensor.imu_data._get_hash_recursive(newparents)+ sensor.imu_data._get_hash_recursive(newparents)) & 0xffffffffffffffff
         tmphash  = (((tmphash<<1)&0xffffffffffffffff) + (tmphash>>63)) & 0xffffffffffffffff
         return tmphash
     _packed_fingerprint = None

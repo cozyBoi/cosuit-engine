@@ -23,7 +23,7 @@ int main(int argc, char **argv){
     LcmDriver lcmDriver(lc, logger);
     SensorHandler sensorHandler(lcmDriver, canDriver, logger);
     MotorHandler motorHandler(canDriver, lcmDriver, logger, motorConfig);
-    std::shared_ptr<ErrorHandler> errorHandler = std::make_shared<ErrorHandler>(canDriver, motorHandler, logger, state);
+    std::shared_ptr<ErrorHandler> errorHandler = std::make_shared<ErrorHandler>(sensorHandler, motorHandler, logger, state);
     
     std::thread lcmThread([&]() { lcmDriver.run(state, waitCv, stateLock); });
     std::thread canThread([&]() { canDriver.run(state, waitCv, stateLock); });

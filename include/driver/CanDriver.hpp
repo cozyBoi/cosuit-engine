@@ -30,6 +30,7 @@
 #include "IErrorSink.hpp"
 #include "IRecoveryStrategy.hpp"
 #include "SyncQueue.hpp"
+#include "SensorType.hpp"
 
 #define MAX_EVENTS 10
 #define CAN_FRAME_SIZE 8
@@ -37,7 +38,7 @@
 using RawData = std::vector<unsigned char>;
 using RawDataPtr = std::shared_ptr<RawData>;
 
-class CanDriver : public IRecoveryStrategy {
+class CanDriver {
 public:
     CanDriver(Logger& logger) : logger_(logger), eventSize_(0){}
     ~CanDriver(){}
@@ -49,9 +50,8 @@ public:
     int read(int fd, struct can_frame& canMsg);
     bool write(int fd, int canId, const unsigned char* canMsg);
     std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);
-    bool recovery();
-
-    void setCallback(std::function<void(RawDataPtr)> cb) {
+    bool writeSensor(SENSOR_PROTO protocol, const unsigned char* canMsg);
+    void setCallback(std::function<void(int, RawDataPtr)> cb) {
         callback_ = cb;
     }
     
@@ -66,6 +66,5 @@ private:
     int sensorFd_;
     std::string canConfigPath_;
     CanConfig config_;
-
-    std::function<void(RawDataPtr)> callback_;
+    std::function<void(int, RawDataPtr)> callback_;
 };

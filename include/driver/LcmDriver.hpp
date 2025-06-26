@@ -22,7 +22,7 @@ public:
     int init(std::shared_ptr<IErrorSink> errorSinkPtr);
     void run(const std::atomic<EngineState>&, std::condition_variable&, std::mutex&);
     void deInit();
-    void publishSensor(std::vector<Imu>& imuList);
+    void publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList);
     void onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg);
     void setCallback(std::function<void(gaitEvent)> cb) {
         motor_callback_ = cb;

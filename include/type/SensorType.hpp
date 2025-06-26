@@ -34,3 +34,9 @@ struct Fsr{
 struct Dist{
     float value;
 };
+
+enum class SENSOR_PROTO{
+    SEND_START = 1,
+    SEND_STOP,
+    SYNC
+};

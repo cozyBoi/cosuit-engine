@@ -109,7 +109,7 @@ void CanDriver::run(const std::atomic<EngineState>& state, std::condition_variab
             else if (size > 0){
                 RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
                 logger_.log("Can Driver sensor data arrived");
-                callback_(data);
+                callback_(buf.can_id, data);
             }
         }
     }
@@ -145,14 +145,10 @@ std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned 
     return f;
 }
 
-bool CanDriver::recovery(){
-    if(close(sensorFd_) < 0){
-        return false;
+bool CanDriver::writeSensor(SENSOR_PROTO protocol, const unsigned char* canMsg){
+    if(!write(sensorFd_, static_cast<int>(protocol), canMsg)){
+        auto exPtr = std::make_exception_ptr(CanWriteFailException{});
+        errorSinkPtr_->throwException(exPtr);
     }
-    int fd = addCan(config_.arduinoCanName);
-    if(fd < 0){
-        return false;
-    }
-    sensorFd_ = fd;
     return true;
 }

@@ -12,8 +12,8 @@ def my_handler(channel, data):
     msg = lcm_imu.decode(data)
     print("Received message on channel \"%s\"" % channel)
     print("   timestamp   = %s" % str(msg.timestamp))
-    print("   shank acc_x    = %s" % str(msg.shank.acc_x))
-    print("   thigh acc_x = %s" % str(msg.thigh.acc_x))
+    print("   shank acc_x    = %s" % str(msg.left_shank.acc_x))
+    print("   thigh acc_x = %s" % str(msg.left_thigh.acc_x))
     print("")
     flag = False
 ###
