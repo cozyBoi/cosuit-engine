@@ -5,7 +5,11 @@
 
 void SensorHandler::handle(int canId, RawDataPtr rawDataPtr){
     std::lock_guard<std::mutex> lock(mutex_);
+<<<<<<< arduino-protocol
+    logger_.log("canID " + std::to_string(canId) + " lSize " + std::to_string(leftDataList_.size())  + " rSize " + std::to_string(rightDataList_.size()));
+=======
     printf("canID %x, lSize %d, rSize %d\n", canId, leftDataList_.size(), rightDataList_.size());
+>>>>>>> main
     if(isLeftSensorData(canId)){
         extract(leftDataList_, rawDataPtr);
     }
