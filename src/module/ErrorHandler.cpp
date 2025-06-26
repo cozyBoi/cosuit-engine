@@ -54,13 +54,14 @@ void ErrorHandler::handle(std::condition_variable& stateCv){
                 break;
             case ENGINE_ERROR::ErrorCode::MOTOR_UNKNOWN_EVENT:
             case ENGINE_ERROR::ErrorCode::MOTOR_STATE_ERROR:
+            case ENGINE_ERROR::ErrorCode::SENSOR_ERROR:
+            case ENGINE_ERROR::ErrorCode::MOTOR_QUEUE_EMPTY:
+            default:
                 logger_.err(e.what());
                 state_.store(EngineState::SHUTDOWN);
                 if(!stopStrategy_.emergencyStop()){
                     logger_.err("fail to deactive motor");
                 }
-                break;
-            default:
                 break;
             }
         }
