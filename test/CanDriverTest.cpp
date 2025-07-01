@@ -87,9 +87,10 @@ TEST_F(CanDriverTest, RUN_SUCCESS_WHEN_INPUT_IS_MOTOR_DATA) {
     mockResponseframe.data[0] = 0xDE;
     mockResponseframe.data[1] = 0xAD;
 
+    // simulate motor response
     write(fds[1], &mockResponseframe, sizeof(mockResponseframe));
-
     canDriver_.run();
+
     //then
     struct can_frame result = future.get();
     EXPECT_EQ(result.can_id, motorId);
@@ -98,20 +99,63 @@ TEST_F(CanDriverTest, RUN_SUCCESS_WHEN_INPUT_IS_MOTOR_DATA) {
     EXPECT_CALL(*errorHandlerPtr_, throwException(::testing::_)).Times(0);
 }
 
-// TEST_F(CanDriverTest, RUN_SUCCESS_WHEN_INPUT_IS_SENSOR_DATA) {
-//     //given
-//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
-//     //when
-//     //then
-//     //callback is called
-// }
+TEST_F(CanDriverTest, RUN_SUCCESS_WHEN_INPUT_IS_SENSOR_DATA) {
+    //given
+    bool status = canDriver_.init(canPath, errorHandlerPtr_);
+    canDriver_.setCallback([&](int canId, RawDataPtr rawDataPtr){
+        sensorHandler_.handle(canId, rawDataPtr);
+    });
 
-// TEST_F(CanDriverTest, RUN_FAIL_WHEN_MOTOR_QUEUE_IS_EMPTY) {
-//     //given
-//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
-//     //when
-//     //then
-// }
+    int fds[2];
+    ASSERT_EQ(socketpair(AF_UNIX, SOCK_DGRAM, 0, fds), 0);
+
+    canDriver_.setSensorFd(fds[1]);
+    epoll_event event;
+    event.events = EPOLLIN;
+    event.data.fd = fds[0];
+    ASSERT_EQ(epoll_ctl(canDriver_.getEpollFd(), EPOLL_CTL_ADD, fds[0], &event), 0);
+
+    EXPECT_CALL(sensorHandler_, handle(::testing::_, ::testing::_)).Times(1);
+    
+    unsigned char dummyMsg[8] = {0xAB, 0xCD};
+
+    // when: writeSensor로 센서 데이터 도착 mocking
+    EXPECT_TRUE(canDriver_.writeSensor(SENSOR_PROTO::SEND_START, dummyMsg)); // write to fds[1] and epoll fds[0]
+    canDriver_.run();
+
+    // then : EXPECT_CALL(sensorHandler_, handle(::testing::_, ::testing::_)).Times(1); works -> passed
+}
+
+TEST_F(CanDriverTest, RUN_FAIL_WHEN_MOTOR_QUEUE_IS_EMPTY) {
+    //given
+    bool status = canDriver_.init(canPath, errorHandlerPtr_);
+
+    int fds[2];
+    ASSERT_EQ(socketpair(AF_UNIX, SOCK_DGRAM, 0, fds), 0);
+
+    canDriver_.setMotorFd(fds[0]);
+    epoll_event event;
+    event.events = EPOLLIN;
+    event.data.fd = fds[0];
+    ASSERT_EQ(epoll_ctl(canDriver_.getEpollFd(), EPOLL_CTL_ADD, fds[0], &event), 0);
+
+    const int motorId = 0x123;
+    unsigned char dummyMsg[8] = {0xAB, 0xCD};
+
+    // when: just response without writing to motor, 
+    struct can_frame mockResponseframe = {};
+    mockResponseframe.can_id = motorId;
+    mockResponseframe.can_dlc = 2;
+    mockResponseframe.data[0] = 0xDE;
+    mockResponseframe.data[1] = 0xAD;
+
+    EXPECT_CALL(*errorHandlerPtr_, throwException(::testing::_)).Times(1);
+
+    write(fds[1], &mockResponseframe, sizeof(mockResponseframe));
+    canDriver_.run();
+
+    // then : EXPECT_CALL(sensorHandler_, handle(::testing::_, ::testing::_)).Times(1); works -> passed
+}
 
 // // TODO test write
 // // std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);

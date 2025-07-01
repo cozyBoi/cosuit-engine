@@ -97,6 +97,7 @@ void CanDriver::run(){
         if(fd == motorFd_){
             if(motorIdToPromiseQ_[buf.can_id].size() == 0){
                 errorSinkPtr_->throwException(std::make_exception_ptr(MotorQueueEmptyException()));
+                return;
             }
             motorIdToPromiseQ_[buf.can_id].popFront().set_value(std::move(buf));
         }
