@@ -13,7 +13,7 @@
 #include "MotorQueueEmptyException.hpp"
 using json = nlohmann::json;
 
-void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr)
+bool CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr)
 {
     logger_.log("CanDriver init");
     errorSinkPtr_ = errorSinkPtr;
@@ -23,6 +23,7 @@ void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> erro
     json canInterface = json::parse(canInterfaceFile);
     if(!config_.parse(canInterface)){
         errorSinkPtr_->throwException(std::make_exception_ptr(CanConfigFailException()));
+        return false;
     }
 
     int fd = addCan(config_.arduinoCanName);
@@ -32,7 +33,9 @@ void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> erro
     motorFd_ = fd;
     if(sensorFd_ < 0 || motorFd_ < 0){
         errorSinkPtr_->throwException(std::make_exception_ptr(CanInitFailException()));
+        return false;
     }
+    return true;
 }
 
 void CanDriver::deinit()

@@ -56,7 +56,6 @@ add_executable(cosuit_engine
 
 target_link_libraries(cosuit_engine cosuit_engine_lib)
 
-
 enable_testing()
 
 # 소스 파일
@@ -69,9 +68,14 @@ add_executable(
   ${TEST_SOURCES}
 )
 
+target_include_directories(testExec PRIVATE
+    ${CMAKE_SOURCE_DIR}/test/mock
+)
+
 target_link_libraries(testExec
   cosuit_engine_lib
   GTest::gtest_main
+  GTest::gmock
 )
 
 include(GoogleTest)

@@ -44,7 +44,7 @@ public:
     CanDriver(Logger& logger) : logger_(logger), eventSize_(0){}
     ~CanDriver(){}
     
-    void init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
+    bool init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
     void deinit();
     int addCan(std::string interfaceName);
     void run();

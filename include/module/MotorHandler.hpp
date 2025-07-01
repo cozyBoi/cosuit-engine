@@ -30,8 +30,8 @@ enum MOTOR_MSG_TYPE
 
 class MotorHandler : public IEmergencyStopStrategy {
 public:
-    MotorHandler(CanDriver& canDriver, LcmDriver& lcmDriver, Logger& logger, MotorConfig& config)
-    : canDriver_(canDriver), lcmDriver_(lcmDriver), logger_(logger), config_(config){}
+    MotorHandler(CanDriver& canDriver, LcmDriver& lcmDriver, Logger& logger)
+    : canDriver_(canDriver), lcmDriver_(lcmDriver), logger_(logger){}
     ~MotorHandler() = default;
 
     void init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
