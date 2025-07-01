@@ -13,8 +13,9 @@
 #include "MotorQueueEmptyException.hpp"
 using json = nlohmann::json;
 
-void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr)
+bool CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr)
 {
+    logger_.log("CanDriver init");
     errorSinkPtr_ = errorSinkPtr;
     epollFd_ = epoll_create1(0);
     canConfigPath_= canConfigPath;
@@ -22,6 +23,7 @@ void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> erro
     json canInterface = json::parse(canInterfaceFile);
     if(!config_.parse(canInterface)){
         errorSinkPtr_->throwException(std::make_exception_ptr(CanConfigFailException()));
+        return false;
     }
 
     int fd = addCan(config_.arduinoCanName);
@@ -31,7 +33,9 @@ void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> erro
     motorFd_ = fd;
     if(sensorFd_ < 0 || motorFd_ < 0){
         errorSinkPtr_->throwException(std::make_exception_ptr(CanInitFailException()));
+        return false;
     }
+    return true;
 }
 
 void CanDriver::deinit()
@@ -83,26 +87,24 @@ int CanDriver::addCan(std::string interfaceName)
     return sockFd;
 }
 
-void CanDriver::run(const StateContext& context){
-    while (true){
-        if(!context.waitUntilRunning()) break;
-        int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
-        struct can_frame buf;
-        for (int i = 0; i < nfds; ++i)
-        {
-            int fd = events_[i].data.fd;
-            int size = this->read(fd, buf);
-            if(fd == motorFd_){
-                if(motorIdToPromiseQ_[buf.can_id].size() == 0){
-                    errorSinkPtr_->throwException(std::make_exception_ptr(MotorQueueEmptyException()));
-                }
-                motorIdToPromiseQ_[buf.can_id].popFront().set_value(std::move(buf));
+void CanDriver::run(){
+    int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
+    struct can_frame buf;
+    for (int i = 0; i < nfds; ++i)
+    {
+        int fd = events_[i].data.fd;
+        int size = this->read(fd, buf);
+        if(fd == motorFd_){
+            if(motorIdToPromiseQ_[buf.can_id].size() == 0){
+                errorSinkPtr_->throwException(std::make_exception_ptr(MotorQueueEmptyException()));
+                return;
             }
-            else if (size > 0){
-                RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
-                logger_.log("Can Driver sensor data arrived");
-                callback_(buf.can_id, data);
-            }
+            motorIdToPromiseQ_[buf.can_id].popFront().set_value(std::move(buf));
+        }
+        else if (size > 0){
+            RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
+            logger_.log("Can Driver sensor data arrived");
+            callback_(buf.can_id, data);
         }
     }
 }
@@ -121,19 +123,21 @@ bool CanDriver::write(int fd, int canId, const unsigned char *canMsg)
     memcpy(frame.data, canMsg, CAN_FRAME_SIZE);
 
     int size = ::write(fd, &frame, sizeof(struct can_frame));
-
-    return size == sizeof(struct can_frame);
+    return size > 0;
 }
 
 std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned char* canMsg){
     std::promise<struct can_frame> p;
     std::future<struct can_frame> f = p.get_future();
-    motorIdToPromiseQ_[motorId].push(std::move(p));
+
     if(!write(motorFd_, motorId, canMsg)){
         auto exPtr = std::make_exception_ptr(CanWriteFailException{});
         errorSinkPtr_->throwException(exPtr);
         p.set_exception(exPtr);
+        return f;
     }
+
+    motorIdToPromiseQ_[motorId].push(std::move(p));
     return f;
 }
 
@@ -141,6 +145,7 @@ bool CanDriver::writeSensor(SENSOR_PROTO protocol, const unsigned char* canMsg){
     if(!write(sensorFd_, static_cast<int>(protocol), canMsg)){
         auto exPtr = std::make_exception_ptr(CanWriteFailException{});
         errorSinkPtr_->throwException(exPtr);
+        return false;
     }
     return true;
 }

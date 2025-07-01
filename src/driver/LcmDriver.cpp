@@ -4,11 +4,8 @@
 #include <exception>
 #include "LcmInitFailException.hpp"
 
-void LcmDriver::run(const StateContext& context){
-    while(true){
-        if(!context.waitUntilRunning()) break;
-        lc_.handle();
-    }
+void LcmDriver::run(){
+    lc_.handle();
 }
 
 void LcmDriver::publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList){
@@ -31,6 +28,7 @@ void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::st
 }
 
 int LcmDriver::init(std::shared_ptr<IErrorSink> errorSinkPtr){
+    logger_.log("LcmDriver init");
     errorSinkPtr_ = errorSinkPtr;
     if (!lc_.good())
     {

@@ -1,7 +1,9 @@
 #include "ErrorHandler.hpp"
 #include "AllExceptions.hpp"
 
-void ErrorHandler::init(){}
+void ErrorHandler::init(){
+    logger_.log("ErrorHandler init");
+}
 
 void ErrorHandler::deInit(){
     for(int i = 0; i < exceptionQueue_.size(); i++){
@@ -16,55 +18,53 @@ void ErrorHandler::deInit(){
 }
 
 void ErrorHandler::handle(StateContext& context){
-    while(true){
-        std::unique_lock<std::mutex> ql(qLock_);
-        qEvent_.wait(ql, [&] { return !exceptionQueue_.empty(); });
+    std::unique_lock<std::mutex> ql(qLock_);
+    qEvent_.wait(ql, [&] { return !exceptionQueue_.empty(); });
 
-        auto eptr = exceptionQueue_.front();
-        exceptionQueue_.pop();
-        ql.unlock();
+    auto eptr = exceptionQueue_.front();
+    exceptionQueue_.pop();
+    ql.unlock();
 
-        context.makeError();
-        try {
-            if (eptr) std::rethrow_exception(eptr);
-        } catch (const CustomException& e){
-            switch (e.code())
-            {
-            case ENGINE_ERROR::ErrorCode::LCM_INIT_FAIL:
-            case ENGINE_ERROR::ErrorCode::CAN_CONFIG_FAIL:
-            case ENGINE_ERROR::ErrorCode::CAN_INIT_FAIL:
-            case ENGINE_ERROR::ErrorCode::MOTOR_CONFIG_FAIL:
-            case ENGINE_ERROR::ErrorCode::MOTOR_INIT_FAIL:
-            case ENGINE_ERROR::ErrorCode::CAN_WRITE_FAIL:
-                logger_.err(e.what());
+    context.makeError();
+    try {
+        if (eptr) std::rethrow_exception(eptr);
+    } catch (const CustomException& e){
+        switch (e.code())
+        {
+        case ENGINE_ERROR::ErrorCode::LCM_INIT_FAIL:
+        case ENGINE_ERROR::ErrorCode::CAN_CONFIG_FAIL:
+        case ENGINE_ERROR::ErrorCode::CAN_INIT_FAIL:
+        case ENGINE_ERROR::ErrorCode::MOTOR_CONFIG_FAIL:
+        case ENGINE_ERROR::ErrorCode::MOTOR_INIT_FAIL:
+        case ENGINE_ERROR::ErrorCode::CAN_WRITE_FAIL:
+            logger_.err(e.what());
+            context.makeShutdown();
+            break;
+        case ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL:
+            logger_.err(e.what());
+            if(!recoveryStrategy_.recovery()){
+                logger_.err("fail to recover sensor CAN");
                 context.makeShutdown();
-                break;
-            case ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL:
-                logger_.err(e.what());
-                if(!recoveryStrategy_.recovery()){
-                    logger_.err("fail to recover sensor CAN");
-                    context.makeShutdown();
-                }
-                else{
-                    context.makeRunning();
-                }
-                break;
-            case ENGINE_ERROR::ErrorCode::MOTOR_UNKNOWN_EVENT:
-            case ENGINE_ERROR::ErrorCode::MOTOR_STATE_ERROR:
-            case ENGINE_ERROR::ErrorCode::SENSOR_ERROR:
-            case ENGINE_ERROR::ErrorCode::MOTOR_QUEUE_EMPTY:
-            default:
-                logger_.err(e.what());
-                context.makeShutdown();
-                if(!stopStrategy_.emergencyStop()){
-                    logger_.err("fail to deactive motor");
-                }
-                break;
             }
+            else{
+                context.makeRunning();
+            }
+            break;
+        case ENGINE_ERROR::ErrorCode::MOTOR_UNKNOWN_EVENT:
+        case ENGINE_ERROR::ErrorCode::MOTOR_STATE_ERROR:
+        case ENGINE_ERROR::ErrorCode::SENSOR_ERROR:
+        case ENGINE_ERROR::ErrorCode::MOTOR_QUEUE_EMPTY:
+        default:
+            logger_.err(e.what());
+            context.makeShutdown();
+            if(!stopStrategy_.emergencyStop()){
+                logger_.err("fail to deactive motor");
+            }
+            break;
         }
-        context.wakeUpAll();
-        logger_.flush();
     }
+    context.wakeUpAll();
+    logger_.flush();
 }
 
 void ErrorHandler::throwException(std::exception_ptr exception){

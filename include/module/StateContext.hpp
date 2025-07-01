@@ -34,6 +34,10 @@ public:
         cv_.notify_all();
     }
 
+    EngineState getState(){
+        return state_;
+    }
+
 private:
     std::atomic<EngineState>& state_;
     std::condition_variable& cv_;

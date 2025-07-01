@@ -16,12 +16,11 @@
 #define SENSOR_CHANNEL "SENSOR"
 #define JUDGEMENT_RESULT "JUDGEMENT_RESULT"
 
-class LcmDriver
-{
+class LcmDriver{
 public:
     LcmDriver(lcm::LCM& lc, Logger& logger) : lc_(lc), logger_(logger){}
     int init(std::shared_ptr<IErrorSink> errorSinkPtr);
-    void run(const StateContext& context);
+    void run();
     void deInit();
     void publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList);
     void onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg);

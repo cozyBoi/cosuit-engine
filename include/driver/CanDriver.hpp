@@ -22,7 +22,6 @@
 #include <atomic>
 #include <condition_variable>
 #include <mutex>
-#include <memory>
 
 #include "EngineState.hpp"
 #include "CanConfigType.hpp"
@@ -44,19 +43,29 @@ public:
     CanDriver(Logger& logger) : logger_(logger), eventSize_(0){}
     ~CanDriver(){}
     
-    void init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
+    bool init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
     void deinit();
-    int addCan(std::string interfaceName);
-    void run(const StateContext& context);
-    int read(int fd, struct can_frame& canMsg);
-    bool write(int fd, int canId, const unsigned char* canMsg);
+    void run();
     std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);
     bool writeSensor(SENSOR_PROTO protocol, const unsigned char* canMsg);
     void setCallback(std::function<void(int, RawDataPtr)> cb) {
         callback_ = cb;
     }
+    void setMotorFd(int fd){
+        motorFd_ = fd;
+    }
+    int getEpollFd(){
+        return epollFd_;
+    }
+    void setSensorFd(int fd){
+        sensorFd_ = fd;
+    }
     
 private:
+    int addCan(std::string interfaceName);
+    int read(int fd, struct can_frame& canMsg);
+    bool write(int fd, int canId, const unsigned char* canMsg);
+
     Logger& logger_;
     std::shared_ptr<IErrorSink> errorSinkPtr_;
     struct epoll_event events_[MAX_EVENTS];

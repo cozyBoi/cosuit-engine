@@ -4,6 +4,9 @@ project(cosuit_engine)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+add_compile_options(--coverage -g)  # --coverage 플래그 추가
+add_link_options(--coverage)
+
 # google test
 include(FetchContent)
 FetchContent_Declare(
@@ -56,26 +59,30 @@ add_executable(cosuit_engine
 
 target_link_libraries(cosuit_engine cosuit_engine_lib)
 
-
-# enable_testing()
+enable_testing()
 
 # 소스 파일
-# file(GLOB TEST_SOURCES
-#     ${CMAKE_SOURCE_DIR}/test/*.cpp
-# )
+file(GLOB TEST_SOURCES
+    ${CMAKE_SOURCE_DIR}/test/*.cpp
+)
 
-# add_executable(
-#   LcmHandlerTest
-#   ${TEST_SOURCES}
-# )
+add_executable(
+  testExec
+  ${TEST_SOURCES}
+)
 
-# target_link_libraries(LcmHandlerTest
-#   cosuit_engine_lib
-#   GTest::gtest_main
-# )
+target_include_directories(testExec PRIVATE
+    ${CMAKE_SOURCE_DIR}/test/mock
+)
 
-# include(GoogleTest)
-# gtest_discover_tests(LcmHandlerTest)
+target_link_libraries(testExec
+  cosuit_engine_lib
+  GTest::gtest_main
+  GTest::gmock
+)
+
+include(GoogleTest)
+gtest_discover_tests(testExec)
 
 # # integration test
 add_executable(motorMock integrationTest/motorMock.cpp)
