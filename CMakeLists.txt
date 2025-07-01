@@ -4,6 +4,9 @@ project(cosuit_engine)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+add_compile_options(--coverage -g)  # --coverage 플래그 추가
+add_link_options(--coverage)
+
 # google test
 include(FetchContent)
 FetchContent_Declare(
