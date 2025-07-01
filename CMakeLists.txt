@@ -57,25 +57,25 @@ add_executable(cosuit_engine
 target_link_libraries(cosuit_engine cosuit_engine_lib)
 
 
-# enable_testing()
+enable_testing()
 
 # 소스 파일
-# file(GLOB TEST_SOURCES
-#     ${CMAKE_SOURCE_DIR}/test/*.cpp
-# )
+file(GLOB TEST_SOURCES
+    ${CMAKE_SOURCE_DIR}/test/*.cpp
+)
 
-# add_executable(
-#   LcmHandlerTest
-#   ${TEST_SOURCES}
-# )
+add_executable(
+  testExec
+  ${TEST_SOURCES}
+)
 
-# target_link_libraries(LcmHandlerTest
-#   cosuit_engine_lib
-#   GTest::gtest_main
-# )
+target_link_libraries(testExec
+  cosuit_engine_lib
+  GTest::gtest_main
+)
 
-# include(GoogleTest)
-# gtest_discover_tests(LcmHandlerTest)
+include(GoogleTest)
+gtest_discover_tests(testExec)
 
 # # integration test
 add_executable(motorMock integrationTest/motorMock.cpp)
