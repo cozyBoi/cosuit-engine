@@ -28,18 +28,31 @@ int main(int argc, char **argv){
     MotorHandler motorHandler(canDriver, lcmDriver, logger, motorConfig);
     std::shared_ptr<ErrorHandler> errorHandler = std::make_shared<ErrorHandler>(sensorHandler, motorHandler, logger, state);
     
-    std::thread lcmThread([&]() { lcmDriver.run(context); });
-    std::thread canThread([&]() { canDriver.run(context); });
-    std::thread errorHandlerThread([&]() { errorHandler->handle(context); });
+    std::thread lcmThread([&]() {
+        while (context.waitUntilRunning()){
+            lcmDriver.run(); 
+        }
+    });
+    std::thread canThread([&]() {
+        while (context.waitUntilRunning()){
+            canDriver.run(); 
+        }
+    });
+    std::thread errorHandlerThread([&]() { 
+        while(context.getState() != EngineState::SHUTDOWN){
+            errorHandler->handle(context);
+        }
+    });
 
     lcmDriver.init(errorHandler);
     canDriver.init(argv[1], errorHandler);
     errorHandler->init();
-    sensorHandler.init(errorHandler);
     motorHandler.init(argv[2], errorHandler);
 
     state.store(EngineState::RUNNING);
     context.wakeUpAll();
+    logger.log("state RUNNING and All waked Up");
+    sensorHandler.init(errorHandler);
 
     canThread.join();
     lcmThread.join();

@@ -47,7 +47,7 @@ public:
     void init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
     void deinit();
     int addCan(std::string interfaceName);
-    void run(const StateContext& context);
+    void run();
     int read(int fd, struct can_frame& canMsg);
     bool write(int fd, int canId, const unsigned char* canMsg);
     std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);

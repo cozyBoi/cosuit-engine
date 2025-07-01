@@ -15,6 +15,7 @@ using json = nlohmann::json;
 
 void CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr)
 {
+    logger_.log("CanDriver init");
     errorSinkPtr_ = errorSinkPtr;
     epollFd_ = epoll_create1(0);
     canConfigPath_= canConfigPath;
@@ -83,26 +84,23 @@ int CanDriver::addCan(std::string interfaceName)
     return sockFd;
 }
 
-void CanDriver::run(const StateContext& context){
-    while (true){
-        if(!context.waitUntilRunning()) break;
-        int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
-        struct can_frame buf;
-        for (int i = 0; i < nfds; ++i)
-        {
-            int fd = events_[i].data.fd;
-            int size = this->read(fd, buf);
-            if(fd == motorFd_){
-                if(motorIdToPromiseQ_[buf.can_id].size() == 0){
-                    errorSinkPtr_->throwException(std::make_exception_ptr(MotorQueueEmptyException()));
-                }
-                motorIdToPromiseQ_[buf.can_id].popFront().set_value(std::move(buf));
+void CanDriver::run(){
+    int nfds = epoll_wait(epollFd_, events_, MAX_EVENTS, -1);
+    struct can_frame buf;
+    for (int i = 0; i < nfds; ++i)
+    {
+        int fd = events_[i].data.fd;
+        int size = this->read(fd, buf);
+        if(fd == motorFd_){
+            if(motorIdToPromiseQ_[buf.can_id].size() == 0){
+                errorSinkPtr_->throwException(std::make_exception_ptr(MotorQueueEmptyException()));
             }
-            else if (size > 0){
-                RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
-                logger_.log("Can Driver sensor data arrived");
-                callback_(buf.can_id, data);
-            }
+            motorIdToPromiseQ_[buf.can_id].popFront().set_value(std::move(buf));
+        }
+        else if (size > 0){
+            RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
+            logger_.log("Can Driver sensor data arrived");
+            callback_(buf.can_id, data);
         }
     }
 }

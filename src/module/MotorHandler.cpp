@@ -12,6 +12,7 @@
 using json = nlohmann::json;
 
 void MotorHandler::init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr){
+    logger_.log("MotorHandler init");
     errorSinkPtr_ = errorSinkPtr;
 
     std::ifstream motorConfigFile(motorConfigPath);
