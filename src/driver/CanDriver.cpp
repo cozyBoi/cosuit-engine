@@ -123,19 +123,21 @@ bool CanDriver::write(int fd, int canId, const unsigned char *canMsg)
     memcpy(frame.data, canMsg, CAN_FRAME_SIZE);
 
     int size = ::write(fd, &frame, sizeof(struct can_frame));
-
-    return size == sizeof(struct can_frame);
+    return size > 0;
 }
 
 std::future<struct can_frame> CanDriver::writeMotor(int motorId, const unsigned char* canMsg){
     std::promise<struct can_frame> p;
     std::future<struct can_frame> f = p.get_future();
-    motorIdToPromiseQ_[motorId].push(std::move(p));
+
     if(!write(motorFd_, motorId, canMsg)){
         auto exPtr = std::make_exception_ptr(CanWriteFailException{});
         errorSinkPtr_->throwException(exPtr);
         p.set_exception(exPtr);
+        return f;
     }
+
+    motorIdToPromiseQ_[motorId].push(std::move(p));
     return f;
 }
 
@@ -143,6 +145,7 @@ bool CanDriver::writeSensor(SENSOR_PROTO protocol, const unsigned char* canMsg){
     if(!write(sensorFd_, static_cast<int>(protocol), canMsg)){
         auto exPtr = std::make_exception_ptr(CanWriteFailException{});
         errorSinkPtr_->throwException(exPtr);
+        return false;
     }
     return true;
 }

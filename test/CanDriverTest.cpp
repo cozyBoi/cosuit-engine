@@ -11,6 +11,7 @@
 #include "MockLcmDriver.hpp"
 #include "MockStateContext.hpp"
 #include "Logger.hpp"
+#include "CanWriteFailException.hpp"
 
 class CanDriverTest : public testing::Test {
 protected:
@@ -22,9 +23,11 @@ protected:
     MockSensorHandler sensorHandler_;
     MockMotorHandler motorHandler_;
     std::shared_ptr<MockErrorHandler> errorHandlerPtr_;
+
     const std::string canPath = "../json/canConfig.json";
     const std::string wrongCanPath = "../json/canConfig.jsan";
     const std::string falseCanPath = "../test/json/falseCanConfig.json";
+    const int wrongFd = -1;
 
     CanDriverTest() : logger_(), canDriver_(logger_), lcmDriver_(lc, logger_),
     sensorHandler_(lcmDriver_, canDriver_, logger_),
@@ -154,36 +157,62 @@ TEST_F(CanDriverTest, RUN_FAIL_WHEN_MOTOR_QUEUE_IS_EMPTY) {
     write(fds[1], &mockResponseframe, sizeof(mockResponseframe));
     canDriver_.run();
 
-    // then : EXPECT_CALL(sensorHandler_, handle(::testing::_, ::testing::_)).Times(1); works -> passed
+    // then : EXPECT_CALL(*errorHandlerPtr_, throwException(::testing::_)).Times(1); works -> passed
 }
 
-// // TODO test write
-// // std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);
-// TEST_F(CanDriverTest, WRITE_SUCCESS_WHEN_MOTOR_WRITE) {
-//     //given
-//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
-//     //when
-//     //then
-// }
+// TODO test write
+// std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);
+TEST_F(CanDriverTest, WRITE_SUCCESS_WHEN_MOTOR_WRITE) {
+    //given
+    bool status = canDriver_.init(canPath, errorHandlerPtr_);
 
-// TEST_F(CanDriverTest, WRITE_FAIL_WHEN_MOTOR_WRITE_todo) {
-//     //given
-//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
-//     //when
-//     //then
-// }
+    const int motorId = 0x123;
+    unsigned char dummyMsg[8] = {0xAB, 0xCD};
+
+    // when
+    std::future<struct can_frame> future = canDriver_.writeMotor(motorId, dummyMsg);
+
+    //then
+    SUCCEED();
+}
+
+TEST_F(CanDriverTest, WRITE_FAIL_WHEN_MOTOR_WRITE_WRONG_FD) {
+    //given
+    bool status = canDriver_.init(canPath, errorHandlerPtr_);
+
+    const int motorId = 0x123;
+    unsigned char dummyMsg[8] = {0xAB, 0xCD};
+
+    // when: write data to wrong fd
+    EXPECT_CALL(*errorHandlerPtr_, throwException(::testing::_)).Times(1);
+
+    canDriver_.setMotorFd(wrongFd);
+    std::future<struct can_frame> future = canDriver_.writeMotor(motorId, dummyMsg);
+
+    // then : EXPECT_CALL(*errorHandlerPtr_, throwException(::testing::_)).Times(1); works -> passed
+}
 
 // // bool writeSensor(SENSOR_PROTO protocol, const unsigned char* canMsg);
-// TEST_F(CanDriverTest, WRITE_SUCCESS_WHEN_SENSOR_WRITE) {
-//     //given
-//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
-//     //when
-//     //then
-// }
+TEST_F(CanDriverTest, WRITE_SUCCESS_WHEN_SENSOR_WRITE) {
+    //given
+    bool status = canDriver_.init(canPath, errorHandlerPtr_);
 
-// TEST_F(CanDriverTest, WRITE_FAIL_WHEN_SENSOR_WRITE_todo) {
-//     //given
-//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
-//     //when
-//     //then
-// }
+    unsigned char dummyMsg = 0;
+
+    // when
+    // then
+    EXPECT_TRUE(canDriver_.writeSensor(SENSOR_PROTO::SEND_START, &dummyMsg));
+}
+
+TEST_F(CanDriverTest, WRITE_FAIL_WHEN_SENSOR_WRITE_WRONG_FD) {
+    //given
+    bool status = canDriver_.init(canPath, errorHandlerPtr_);
+
+    unsigned char dummyMsg = 0;
+
+    canDriver_.setSensorFd(wrongFd);
+    // when
+    EXPECT_CALL(*errorHandlerPtr_, throwException(::testing::_)).Times(1);
+    // then
+    EXPECT_FALSE(canDriver_.writeSensor(SENSOR_PROTO::SEND_START, &dummyMsg));
+}
