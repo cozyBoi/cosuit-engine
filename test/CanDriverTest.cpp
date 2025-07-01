@@ -51,3 +51,95 @@ TEST_F(CanDriverTest, INIT_FAIL_WHEN_WRONG_CAN_PATH) {
     //then
     ASSERT_THROW(canDriver_.init(wrongCanPath, errorHandlerPtr_), std::exception);
 }
+
+TEST_F(CanDriverTest, INIT_FAIL_WHEN_FALSE_CAN_INTERFACE) {
+    //given
+    //when
+    bool status = canDriver_.init(falseCanPath, errorHandlerPtr_);
+    //then
+    ASSERT_FALSE(status);
+}
+
+// TODO test run
+// void run();
+TEST_F(CanDriverTest, RUN_SUCCESS_WHEN_INPUT_IS_MOTOR_DATA) {
+    //given
+    bool status = canDriver_.init(canPath, errorHandlerPtr_);
+
+    int fds[2];
+    ASSERT_EQ(socketpair(AF_UNIX, SOCK_DGRAM, 0, fds), 0);
+
+    canDriver_.setMotorFd(fds[0]);
+    epoll_event event;
+    event.events = EPOLLIN;
+    event.data.fd = fds[0];
+    ASSERT_EQ(epoll_ctl(canDriver_.getEpollFd(), EPOLL_CTL_ADD, fds[0], &event), 0);
+
+    const int motorId = 0x123;
+    unsigned char dummyMsg[8] = {0xAB, 0xCD};
+
+    // when: writeMotor로 promise 삽입 + frame 전송
+    std::future<struct can_frame> future = canDriver_.writeMotor(motorId, dummyMsg);
+
+    struct can_frame mockResponseframe = {};
+    mockResponseframe.can_id = motorId;
+    mockResponseframe.can_dlc = 2;
+    mockResponseframe.data[0] = 0xDE;
+    mockResponseframe.data[1] = 0xAD;
+
+    write(fds[1], &mockResponseframe, sizeof(mockResponseframe));
+
+    canDriver_.run();
+    //then
+    struct can_frame result = future.get();
+    EXPECT_EQ(result.can_id, motorId);
+    EXPECT_EQ(result.data[0], 0xDE);
+    EXPECT_EQ(result.data[1], 0xAD);
+    EXPECT_CALL(*errorHandlerPtr_, throwException(::testing::_)).Times(0);
+}
+
+// TEST_F(CanDriverTest, RUN_SUCCESS_WHEN_INPUT_IS_SENSOR_DATA) {
+//     //given
+//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
+//     //when
+//     //then
+//     //callback is called
+// }
+
+// TEST_F(CanDriverTest, RUN_FAIL_WHEN_MOTOR_QUEUE_IS_EMPTY) {
+//     //given
+//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
+//     //when
+//     //then
+// }
+
+// // TODO test write
+// // std::future<struct can_frame> writeMotor(int motorId, const unsigned char* canMsg);
+// TEST_F(CanDriverTest, WRITE_SUCCESS_WHEN_MOTOR_WRITE) {
+//     //given
+//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
+//     //when
+//     //then
+// }
+
+// TEST_F(CanDriverTest, WRITE_FAIL_WHEN_MOTOR_WRITE_todo) {
+//     //given
+//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
+//     //when
+//     //then
+// }
+
+// // bool writeSensor(SENSOR_PROTO protocol, const unsigned char* canMsg);
+// TEST_F(CanDriverTest, WRITE_SUCCESS_WHEN_SENSOR_WRITE) {
+//     //given
+//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
+//     //when
+//     //then
+// }
+
+// TEST_F(CanDriverTest, WRITE_FAIL_WHEN_SENSOR_WRITE_todo) {
+//     //given
+//     bool status = canDriver_.init(canPath, errorHandlerPtr_);
+//     //when
+//     //then
+// }
