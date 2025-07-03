@@ -1,6 +1,7 @@
 #pragma once
 #include <exception>
 #include <string>
+#include <iostream>
 #include "EngineErrorCode.hpp"
 
 class CustomException : public std::exception {

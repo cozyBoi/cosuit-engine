@@ -31,6 +31,11 @@ void ErrorHandler::handle(StateContext& context){
     } catch (const CustomException& e){
         switch (e.code())
         {
+        case ENGINE_ERROR::ErrorCode::ENUM_CONVERT_FAIL:
+        case ENGINE_ERROR::ErrorCode::PUBLISH_SENSOR_FAIL:
+            logger_.err(e.what());
+            context.makeRunning();
+            break;
         case ENGINE_ERROR::ErrorCode::LCM_INIT_FAIL:
         case ENGINE_ERROR::ErrorCode::CAN_CONFIG_FAIL:
         case ENGINE_ERROR::ErrorCode::CAN_INIT_FAIL:
