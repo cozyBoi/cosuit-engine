@@ -21,7 +21,7 @@ public:
     MOCK_METHOD(int, init, (std::shared_ptr<IErrorSink> errorSinkPtr));
     MOCK_METHOD(void, run, ());
     MOCK_METHOD(void, deInit, ());
-    MOCK_METHOD(void, publishSensor, (std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList));
+    MOCK_METHOD(bool, publishSensor, (std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList));
     MOCK_METHOD(void, onMessageJudgement, (const lcm::ReceiveBuffer* rbuf, const std::string& chan, const motor::lcm_event* msg));
     MOCK_METHOD(void, setCallback, (std::function<void(gaitEvent)> cb));
 };

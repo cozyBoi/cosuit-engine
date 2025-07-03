@@ -2,6 +2,7 @@
 #include <exception>
 #include "SensorChecksumFailException.hpp"
 #include "SensorErrorException.hpp"
+#include "PublishSensorFailException.hpp"
 
 void SensorHandler::handle(int canId, RawDataPtr rawDataPtr){
     std::lock_guard<std::mutex> lock(mutex_);
@@ -21,6 +22,12 @@ void SensorHandler::handle(int canId, RawDataPtr rawDataPtr){
             load(translate(leftDataList_), translate(rightDataList_));
         }
         catch(const SensorChecksumFailException& e){
+            errorSinkPtr_->throwException(std::make_exception_ptr(e));
+        }
+        catch(const PublishSensorFailException& e){
+            errorSinkPtr_->throwException(std::make_exception_ptr(e));
+        }
+        catch(const std::exception& e){
             errorSinkPtr_->throwException(std::make_exception_ptr(e));
         }
     }
@@ -46,7 +53,9 @@ std::vector<Imu> SensorHandler::translate(RawData& buf) {
 }
 
 void SensorHandler::load(std::vector<Imu> left, std::vector<Imu> right){
-   lcmDriver_.publishSensor(left, right);
+    if(!lcmDriver_.publishSensor(left, right)){
+        throw PublishSensorFailException();
+    }
 }
 
 int SensorHandler::combinePair(const RawData& data, int& idx) {

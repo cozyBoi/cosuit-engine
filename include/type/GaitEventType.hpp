@@ -1,5 +1,10 @@
 #pragma once
 #include "lcm_event.hpp"
+#include <exception>
+#include "EnumConvertFailException.hpp"
+#include "CustomException.hpp"
+#include "CanWriteFailException.hpp"
+#include <iostream>
 
 enum class legSide{
     RIGHT = 0,
@@ -30,14 +35,59 @@ class gaitEvent {
 public:
     static gaitEvent from_lcm_msg(motor::lcm_event le){
         gaitEvent ge;
-        ge.ls = static_cast<legSide>(le.event[0]);
-        ge.gp = static_cast<gaitPhase>(le.event[1]);
-        ge.gc = static_cast<groundCondition>(le.event[2]);
-        ge.d = static_cast<direction>(le.event[3]);
+        ge.gp = getGaitPhase(le.event[1]);
+        ge.ls = getLegSide(le.event[0]);
+        ge.gc = getGroundCondition(le.event[2]);
+        ge.d = getDirection(le.event[3]);
         return ge;
     }
     legSide ls;
     gaitPhase gp;
     groundCondition gc;
     direction d;
+private:
+    static  legSide getLegSide(int num){
+        switch(num){
+            case 0:
+            case 1:
+                return static_cast<legSide>(num);
+            default:
+                throw EnumConvertFailException();
+        }
+    }
+
+    static gaitPhase getGaitPhase(int num){
+        switch(num){
+            case 0:
+            case 1:
+            case 2:
+                return static_cast<gaitPhase>(num);
+            default:
+                throw EnumConvertFailException();
+        }
+    }
+
+    static groundCondition getGroundCondition(int num){
+        switch(num){
+            case 0:
+            case 1:
+            case 2:
+            case 3:
+            case 4:
+                return static_cast<groundCondition>(num);
+            default:
+                throw EnumConvertFailException();
+        }
+    }
+
+    static direction getDirection(int num){
+        switch(num){
+            case 0:
+            case 1:
+            case 2:
+                return static_cast<direction>(num);
+            default:
+                throw EnumConvertFailException();
+        }
+    }
 };

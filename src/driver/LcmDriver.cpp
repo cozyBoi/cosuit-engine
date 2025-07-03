@@ -8,8 +8,11 @@ void LcmDriver::run(){
     lc_.handle();
 }
 
-void LcmDriver::publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList){
-    if(leftImuList.size() != 2 || rightImuList.size() != 2) return;
+bool LcmDriver::publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList){
+    if(leftImuList.size() != 2 || rightImuList.size() != 2) {
+        logger_.err("list number doesn't match, publish sensor fail");
+        return false;
+    }
     sensor::lcm_imu sensorData;
     sensorData.left_shank = leftImuList[0].to_lcm_msg();
     sensorData.left_thigh = leftImuList[1].to_lcm_msg();
@@ -19,11 +22,19 @@ void LcmDriver::publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& r
                     std::chrono::system_clock::now().time_since_epoch()).count();
     logger_.log("publish sensor data");
     lc_.publish(SENSOR_CHANNEL, &sensorData);
+    return true;
 }
 
 void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg){
-    logger_.log("lcm get data");
-    gaitEvent ge = gaitEvent::from_lcm_msg(*msg);
+    logger_.err("lcm get data");
+    gaitEvent ge;
+    try{
+        ge = gaitEvent::from_lcm_msg(*msg);
+    }
+    catch(const EnumConvertFailException& e){
+        errorSinkPtr_->throwException(std::make_exception_ptr(e));
+        return;
+    }
     motor_callback_(ge);
 }
 
