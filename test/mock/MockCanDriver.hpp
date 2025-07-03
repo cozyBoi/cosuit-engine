@@ -11,9 +11,6 @@
 #include "SensorType.hpp"
 #include "StateContext.hpp"
 
-using RawData = std::vector<unsigned char>;
-using RawDataPtr = std::shared_ptr<RawData>;
-
 class MockCanDriver : public CanDriver {
 public:
     MockCanDriver(Logger& logger) : CanDriver(logger){}

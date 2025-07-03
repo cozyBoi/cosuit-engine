@@ -15,6 +15,7 @@ void SensorHandler::handle(int canId, RawDataPtr rawDataPtr){
     }
     else{
         errorSinkPtr_->throwException(std::make_exception_ptr(SensorErrorException()));
+        return;
     }
 
     if(leftDataList_.size() >= PACKET_NUM && rightDataList_.size() >= PACKET_NUM){
@@ -25,9 +26,6 @@ void SensorHandler::handle(int canId, RawDataPtr rawDataPtr){
             errorSinkPtr_->throwException(std::make_exception_ptr(e));
         }
         catch(const PublishSensorFailException& e){
-            errorSinkPtr_->throwException(std::make_exception_ptr(e));
-        }
-        catch(const std::exception& e){
             errorSinkPtr_->throwException(std::make_exception_ptr(e));
         }
     }
@@ -143,9 +141,13 @@ bool SensorHandler::deInit(){
 
 bool SensorHandler::recovery(){
     unsigned char dummy = 0;
-    canDriver_.writeSensor(SENSOR_PROTO::SEND_STOP, &dummy);
+    if(!canDriver_.writeSensor(SENSOR_PROTO::SEND_STOP, &dummy)){
+        return false;
+    }
     leftDataList_.clear();
     rightDataList_.clear();
-    canDriver_.writeSensor(SENSOR_PROTO::SEND_START, &dummy);
+    if(!canDriver_.writeSensor(SENSOR_PROTO::SEND_START, &dummy)){
+        return false;
+    }
     return true;
 }
