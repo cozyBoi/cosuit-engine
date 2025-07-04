@@ -25,4 +25,7 @@ public:
     MOCK_METHOD(std::future<struct can_frame>, writeMotor, (int motorId, const unsigned char* canMsg));
     MOCK_METHOD(bool, writeSensor, (SENSOR_PROTO protocol, const unsigned char* canMsg));
     MOCK_METHOD(void, setCallback, (std::function<void(int, RawDataPtr)> cb));
+    auto& getPromiseQueue(){
+        return motorIdToPromiseQ_;
+    }
 };

@@ -34,30 +34,31 @@ public:
     : canDriver_(canDriver), lcmDriver_(lcmDriver), logger_(logger){}
     ~MotorHandler() = default;
 
-    void init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
+    bool init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr);
     void deInit();
-    motorState enableMotor(int motor_id);
-    motorState disableMotor(int motor_id);
-    motorState setZeroPosition(int motor_id);
-    motorState sendRadCommand(int, motorCommand);
-    motorState sendDegreeCommand(int, motorCommand);
     void control(gaitEvent ge);
     bool emergencyStop();
 
-private:
+protected:
     CanDriver& canDriver_;
     LcmDriver& lcmDriver_;
     Logger& logger_;
     std::shared_ptr<IErrorSink> errorSinkPtr_;
 
+    motorState enableMotor(int motor_id);
+    motorState disableMotor(int motor_id);
+    motorState setZeroPosition(int motor_id);
+    motorState sendRadCommand(int, motorCommand);
+    motorState sendDegreeCommand(int, motorCommand);
     motorState decodeCANFrame(const unsigned char* CAN_reply_msg, int can_id) const;
     motorState writeAndWait(int motor_id, const unsigned char* msg);
+
     void encodeCANFrame(const motorCommand& cmd_to_send, unsigned char* CAN_msg) const;
     int float_to_uint(float x, float x_min, float x_max, int bits) const;
     float uint_to_float(int x_int, float x_min, float x_max, int bits) const;
     bool isValidState(motorState);
 
-    motorState ERROR_STATE = {0, 0, 0, 0};
+    motorState ERROR_STATE = {0, 0, 0, 0, MOTOR_ERROR::ErrorCode::FAULT_CODE_COMMUNICATION_FAIL};
     double PI = 3.14159265359;
     int MOTOR_TIMEOUT_MS = 200;
     int MAX_ZERO_RETRY = 10;
