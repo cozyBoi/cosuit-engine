@@ -246,9 +246,7 @@ TEST_F(MotorHandlerTest, CONTROL_FAIL_WHEN_FUTURE_TIMEOUT) {
 
     //post : make control no response
     isRunning = false;
-    std::cerr << "before join\n";
     responder.join();
-    std::cerr << "after join\n";
 
     //when
     EXPECT_CALL(*errorHandlerPtr_, throwException(::testing::_)).Times(1);
@@ -259,9 +257,7 @@ TEST_F(MotorHandlerTest, CONTROL_FAIL_WHEN_FUTURE_TIMEOUT) {
     ge.gc = groundCondition::PLANE;
     ge.d = direction::UP;
 
-    std::cerr << "before control\n";
     motorHandler_.parentControl(ge);
-    std::cerr << "after control\n";
     //then
     SUCCEED();
 }
