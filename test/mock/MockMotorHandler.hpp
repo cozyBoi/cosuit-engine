@@ -25,13 +25,18 @@ public:
     : MotorHandler(canDriver, lcmDriver, logger){}
     ~MockMotorHandler() = default;
 
-    MOCK_METHOD(void, init, (std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr));
-    MOCK_METHOD(void, deInit, ());
-    MOCK_METHOD(motorState, enableMotor, (int motor_id));
-    MOCK_METHOD(motorState, disableMotor, (int motor_id));
-    MOCK_METHOD(motorState, setZeroPosition, (int motor_id));
-    MOCK_METHOD(motorState, sendRadCommand, (int, motorCommand));
-    MOCK_METHOD(motorState, sendDegreeCommand, (int, motorCommand));
     MOCK_METHOD(void, control, (gaitEvent ge));
     MOCK_METHOD(bool, emergencyStop, (), (override) );
+
+    MotorConfig getConfig(){
+        return config_;
+    }
+
+    void parentControl(gaitEvent ge){
+        MotorHandler::control(ge);
+    }
+
+    bool parentEmergencyStop(){
+        return MotorHandler::emergencyStop();
+    }
 };

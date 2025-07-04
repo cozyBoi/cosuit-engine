@@ -11,7 +11,7 @@
 #include "MotorStateErrorException.hpp"
 using json = nlohmann::json;
 
-void MotorHandler::init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr){
+bool MotorHandler::init(std::string motorConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr){
     logger_.log("MotorHandler init");
     errorSinkPtr_ = errorSinkPtr;
 
@@ -19,6 +19,7 @@ void MotorHandler::init(std::string motorConfigPath, std::shared_ptr<IErrorSink>
     json motorJson = json::parse(motorConfigFile);
     if(!config_.parse(motorJson)){
         errorSinkPtr_->throwException(std::make_exception_ptr(MotorConfigFailException()));
+        return false;
     }
 
     left_motor_id_ = config_.left_motor_id;
@@ -34,15 +35,18 @@ void MotorHandler::init(std::string motorConfigPath, std::shared_ptr<IErrorSink>
         }
     );
 
-    if(isValidState(enableMotor(left_motor_id_))){
+    if(!isValidState(enableMotor(left_motor_id_))){
         errorSinkPtr_->throwException(std::make_exception_ptr(MotorInitFailException()));
+        return false;
     }
-    if(isValidState(enableMotor(right_motor_id_))){
+    if(!isValidState(enableMotor(right_motor_id_))){
         errorSinkPtr_->throwException(std::make_exception_ptr(MotorInitFailException()));
+        return false;
     }
 
     is_motor_enabled_[left_motor_id_] = true;
     is_motor_enabled_[right_motor_id_] = true;
+    return true;
 }
 
 void MotorHandler::deInit(){
@@ -73,31 +77,32 @@ void MotorHandler::control(gaitEvent ge){
     else if(ge.ls == legSide::RIGHT){
         motor_id = right_motor_id_;
     }
-    else{
-        errorSinkPtr_->throwException(std::make_exception_ptr(MotorUnknownEventException()));
-        return;
-    }
 
     logger_.log("data send to motor");
 
     motorState state = sendDegreeCommand(motor_id, command);
     if(!isValidState(state)){
         errorSinkPtr_->throwException(std::make_exception_ptr(MotorStateErrorException(state.errorCode)));
+        return;
     }
 }
 
 motorState MotorHandler::writeAndWait(int motor_id, const unsigned char* msg){
-    motorState state;
+    motorState state = ERROR_STATE;
     std::future<struct can_frame> futureResponse = canDriver_.writeMotor(motor_id, msg);
-    try{
-        if (futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS)) == std::future_status::ready) {
-            logger_.log("successfully get data from future without timeout");
+    std::future_status fStatus = futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS));
+    if(fStatus == std::future_status::timeout){
+        return ERROR_STATE;
+    }
+    else{
+        logger_.log("successfully get data from future without timeout");
+        try{
             struct can_frame response = futureResponse.get();
             state = decodeCANFrame(response.data, motor_id);
         }
-    }
-    catch(const std::exception e){
-        return ERROR_STATE;
+        catch(const std::exception& e){
+            return ERROR_STATE;
+        }
     }
     return state;
 }
@@ -244,12 +249,16 @@ bool MotorHandler::isValidState(motorState state){
 
 bool MotorHandler::emergencyStop(){
     std::future<struct can_frame> futureResponse = canDriver_.writeMotor(left_motor_id_, motorDisableMsg);
-    if (!(futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS)) == std::future_status::ready)){
+    std::future_status fStatus = futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS));
+    if (fStatus == std::future_status::timeout){
         return false;
     }
+
     futureResponse = canDriver_.writeMotor(right_motor_id_, motorDisableMsg);
-    if (!(futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS)) == std::future_status::ready)){
+    fStatus = futureResponse.wait_for(std::chrono::milliseconds(MOTOR_TIMEOUT_MS));
+    if (fStatus == std::future_status::timeout){
         return false;
     }
+    
     return true;
 }

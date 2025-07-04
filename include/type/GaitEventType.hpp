@@ -46,7 +46,7 @@ public:
     groundCondition gc;
     direction d;
 private:
-    static  legSide getLegSide(int num){
+    static legSide getLegSide(int num){
         switch(num){
             case 0:
             case 1:

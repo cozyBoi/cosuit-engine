@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # test coverage
 # add_compile_options(--coverage -g)  # --coverage 플래그 추가
 # add_link_options(--coverage)
-# add_compile_options(-g)
+# add_compile_options(-g)//
 
 # google test
 include(FetchContent)

@@ -65,6 +65,9 @@ public:
                     }
                 }
             }
+            else{
+                return false;
+            }
         }
         if(motor_type == "AK10_9"){
             current_params = AK10_9_params;

@@ -61,7 +61,7 @@ public:
         sensorFd_ = fd;
     }
     
-private:
+protected:
     int addCan(std::string interfaceName);
     int read(int fd, struct can_frame& canMsg);
     bool write(int fd, int canId, const unsigned char* canMsg);
