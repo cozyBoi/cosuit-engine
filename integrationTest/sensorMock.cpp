@@ -6,13 +6,13 @@
 #include <unistd.h>
 
 #include <iostream>
-#include <cstring>
-#include <thread>
-#include <atomic>
+#include <fstream>
+#include <sstream>
 #include <vector>
+#include <string>
+#include <thread>
 #include <chrono>
-
-std::atomic<bool> running{false};
+#include <cstring>
 
 int setupCanSocket(const std::string& ifname) {
     int s = socket(PF_CAN, SOCK_RAW, CAN_RAW);
@@ -40,83 +40,89 @@ int setupCanSocket(const std::string& ifname) {
     return s;
 }
 
-std::vector<can_frame> makeLeftData() {
-    std::vector<can_frame> data;
-    for (int id = 0x14; id <= 0x19; ++id) {
-        can_frame f{};
-        f.can_id = id;
-        f.can_dlc = 8;
-        for (int i = 0; i < 8; ++i) f.data[i] = 0x11 + i + 0x10 * i;
-        data.push_back(f);
+std::vector<float> parseCsvLine(const std::string& line) {
+    std::vector<float> values;
+    std::stringstream ss(line);
+    std::string token;
+    getline(ss, token, ','); // skip Time
+    while (getline(ss, token, ',')) {
+        values.push_back(std::stof(token));
     }
-    can_frame last{};
-    last.can_id = 0x1A;
-    last.can_dlc = 1;
-    last.data[0] = 0x58;
-    data.push_back(last);
-    return data;
+    return values;
 }
 
-std::vector<can_frame> makeRightData() {
-    std::vector<can_frame> data;
-    for (int id = 0x1E; id <= 0x23; ++id) {
-        can_frame f{};
-        f.can_id = id;
-        f.can_dlc = 8;
-        for (int i = 0; i < 8; ++i) f.data[i] = 0x11 + i + 0x10 * i;
-        data.push_back(f);
+std::vector<std::vector<float>> preloadCsv(const std::string& filename) {
+    std::ifstream file(filename);
+    std::string line;
+    std::vector<std::vector<float>> allData;
+
+    // getline(file, line); // Skip header
+    while (getline(file, line)) {
+        allData.push_back(parseCsvLine(line));
     }
-    can_frame last{};
-    last.can_id = 0x24;
-    last.can_dlc = 1;
-    last.data[0] = 0x57;
-    data.push_back(last);
-    return data;
+    return allData;
 }
 
-void transmitLoop(int socket, const std::vector<can_frame>& frames) {
-    for (const auto& frame : frames) {
-        if (!running.load()) break;
-        write(socket, &frame, sizeof(frame));
+std::vector<can_frame> encodeCanFrames(const std::vector<float>& data, int start_id) {
+    std::vector<can_frame> frames;
+    int dataIdx = 0;
+    int can_id = start_id;
+
+    while (dataIdx + 2 <= data.size()) {
+        can_frame f{};
+        f.can_id = can_id++;
+        f.can_dlc = 8;
+
+        for (int i = 0; i < 2; ++i) {
+            float val = data[dataIdx++];
+            std::memcpy(f.data + i * 4, &val, 4);
+        }
+
+        frames.push_back(f);
+    }
+
+    return frames;
+}
+
+void transmitAlternating(
+    const std::vector<std::vector<float>>& leftData,
+    const std::vector<std::vector<float>>& rightData,
+    int socket
+) {
+    size_t minSize = std::min(leftData.size(), rightData.size());
+
+    for (size_t i = 0; i < minSize; ++i) {
+        auto start = std::chrono::high_resolution_clock::now();
+
+        std::vector<can_frame> leftFrames = encodeCanFrames(leftData[i], 0x14);
+        for (const auto& frame : leftFrames) {
+            write(socket, &frame, sizeof(frame));
+        }
+
+        std::vector<can_frame> rightFrames = encodeCanFrames(rightData[i], 0x1E);
+        for (const auto& frame : rightFrames) {
+            write(socket, &frame, sizeof(frame));
+        }
+
+        auto end = std::chrono::high_resolution_clock::now();
+        auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+        if (elapsed.count() < 2500) {
+            std::this_thread::sleep_for(std::chrono::microseconds(2500 - elapsed.count()));
+        }
     }
 }
 
 int main() {
     const std::string ifname = "vcan0";
+    const std::string leftFile = "left.csv";
+    const std::string rightFile = "right.csv";
+
     int sock = setupCanSocket(ifname);
 
-    std::thread txThread;
-    std::vector<can_frame> leftData = makeLeftData();
-    std::vector<can_frame> rightData = makeRightData();
+    std::vector<std::vector<float>> leftData = preloadCsv(leftFile);
+    std::vector<std::vector<float>> rightData = preloadCsv(rightFile);
 
-    while (true) {
-        can_frame frame{};
-        int nbytes = read(sock, &frame, sizeof(frame));
-        if (nbytes < 0) {
-            perror("read");
-            break;
-        }
-
-        if (frame.can_id == 0x01 && !running.load()) {
-            std::cout << "Start transmitting left and right data..." << std::endl;
-            running = true;
-            txThread = std::thread([&]() {
-                while (running.load()) {
-                    transmitLoop(sock, leftData);
-                    transmitLoop(sock, rightData);
-                    std::this_thread::sleep_for(std::chrono::seconds(1));
-                }
-            });
-        }
-
-        if (frame.can_id == 0x02 && running.load()) {
-            std::cout << "Stopping transmission." << std::endl;
-            running = false;
-            if (txThread.joinable()) {
-                txThread.join();
-            }
-        }
-    }
+    transmitAlternating(leftData, rightData, sock);
 
     close(sock);
     return 0;

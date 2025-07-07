@@ -43,15 +43,26 @@ int main(int argc, char **argv){
         }
     });
 
-    lcmDriver.init(errorHandler);
+    if(!lcmDriver.init(errorHandler)){
+        canThread.join();
+        lcmThread.join();
+        errorHandlerThread.join();
+        return 0;
+    }
     canDriver.init(argv[1], errorHandler);
     errorHandler->init();
-    motorHandler.init(argv[2], errorHandler);
 
     state.store(EngineState::RUNNING);
     context.wakeUpAll();
     logger.log("state RUNNING and All waked Up");
+
     sensorHandler.init(errorHandler);
+    if(!motorHandler.init(argv[2], errorHandler)){
+        canThread.join();
+        lcmThread.join();
+        errorHandlerThread.join();
+        return 0;
+    }
 
     canThread.join();
     lcmThread.join();

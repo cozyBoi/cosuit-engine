@@ -19,7 +19,7 @@
 class LcmDriver{
 public:
     LcmDriver(lcm::LCM& lc, Logger& logger) : lc_(lc), logger_(logger){}
-    int init(std::shared_ptr<IErrorSink> errorSinkPtr);
+    bool init(std::shared_ptr<IErrorSink> errorSinkPtr);
     void run();
     void deInit();
     bool publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList);
