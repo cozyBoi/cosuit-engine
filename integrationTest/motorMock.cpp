@@ -84,7 +84,7 @@ int main() {
         std::cout << "[Mock] Received CAN ID: 0x" << std::hex << frame.can_id << std::dec << "\n";
 
         // 딜레이 10ms
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
 
         // 응답 프레임 생성
         struct can_frame reply;
