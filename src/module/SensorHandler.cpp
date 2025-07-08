@@ -56,14 +56,14 @@ void SensorHandler::load(std::vector<Imu> left, std::vector<Imu> right){
     }
 }
 
-int SensorHandler::combinePair(const RawData& data, int& idx) {
-    int val = combine(data[idx], data[idx + 1]);
+int16_t SensorHandler::combinePair(const RawData& data, int& idx) {
+    int16_t val = combine(data[idx + 1], data[idx]);
     idx += 2;
     return val;
 }
 
-int SensorHandler::combine(unsigned char msb, unsigned char lsb){
-    int combined = 0;
+int16_t SensorHandler::combine(unsigned char msb, unsigned char lsb){
+    int16_t combined = 0;
     combined = combined | msb;
     combined = (combined << 8) | lsb;
     return combined;

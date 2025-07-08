@@ -43,8 +43,8 @@ private:
     std::vector<Imu> parseImu(const RawData& rawDataList, int& idx);
     std::vector<Fsr> parseFsr(const RawData& rawDataList, int& idx);
     std::vector<Dist> parseDist(const RawData& rawDataList, int& idx);
-    int combinePair(const RawData& data, int& idx);
-    int combine(unsigned char msb, unsigned char lsb);
+    int16_t combinePair(const RawData& data, int& idx);
+    int16_t combine(unsigned char msb, unsigned char lsb);
 
     bool isLeftSensorData(int canId){
         if(LEFT_ID_MIN <= canId && canId <= LEFT_ID_MAX){

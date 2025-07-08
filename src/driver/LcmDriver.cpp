@@ -3,7 +3,7 @@
 #include <chrono>
 #include <exception>
 #include "LcmInitFailException.hpp"
-
+#include "Tracer.hpp"
 void LcmDriver::run(){
     lc_.handle();
 }
@@ -26,6 +26,7 @@ bool LcmDriver::publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& r
 }
 
 void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg){
+    Tracer trace("Motor handle cycle");
     logger_.log("lcm get data");
     gaitEvent ge;
     try{
