@@ -14,6 +14,8 @@
 #include <chrono>
 #include <cstring>
 #include <cmath>
+#include <iomanip>  // std::setprecision
+
 
 int setupCanSocket(const std::string& ifname) {
     int s = socket(PF_CAN, SOCK_RAW, CAN_RAW);
@@ -164,7 +166,6 @@ std::vector<can_frame> encodeCanFramesWithChecksum_strictFormat(const std::vecto
 
     return frames;
 }
-
 void transmitAlternating(
     const std::vector<std::vector<int16_t>>& leftData,
     const std::vector<std::vector<int16_t>>& rightData,
@@ -185,6 +186,12 @@ void transmitAlternating(
             write(socket, &frame, sizeof(frame));
         }
 
+        // ✅ 진행 상황 출력
+        float progress = 100.0f * (i + 1) / minSize;
+        std::cout << "[SENSOR SEND] " << (i + 1) << " / " << minSize
+                  << " samples sent (" << std::fixed << std::setprecision(2)
+                  << progress << "%)" << std::endl;
+
         auto end = std::chrono::high_resolution_clock::now();
         auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
         if (elapsed.count() < 2500) {
@@ -192,6 +199,7 @@ void transmitAlternating(
         }
     }
 }
+
 
 int main() {
     const std::string ifname = "vcan0";

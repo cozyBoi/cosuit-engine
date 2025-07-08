@@ -34,6 +34,9 @@ void ErrorHandler::handle(StateContext& context){
         case ENGINE_ERROR::ErrorCode::ENUM_CONVERT_FAIL:
         case ENGINE_ERROR::ErrorCode::PUBLISH_SENSOR_FAIL:
             logger_.err(e.what());
+            if(!recoveryStrategy_.softShutdown()){
+                logger_.err("soft shutdown fail");
+            }
             context.makeRunning();
             break;
         case ENGINE_ERROR::ErrorCode::LCM_INIT_FAIL:
@@ -43,12 +46,18 @@ void ErrorHandler::handle(StateContext& context){
         case ENGINE_ERROR::ErrorCode::MOTOR_INIT_FAIL:
         case ENGINE_ERROR::ErrorCode::CAN_WRITE_FAIL:
             logger_.err(e.what());
+            if(!recoveryStrategy_.softShutdown()){
+                logger_.err("soft shutdown fail");
+            }
             context.makeShutdown();
             break;
         case ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL:
             logger_.err(e.what());
             if(!recoveryStrategy_.recovery()){
                 logger_.err("fail to recover sensor CAN");
+                if(!recoveryStrategy_.softShutdown()){
+                    logger_.err("soft shutdown fail");
+                }
                 context.makeShutdown();
             }
             else{
@@ -61,10 +70,13 @@ void ErrorHandler::handle(StateContext& context){
         case ENGINE_ERROR::ErrorCode::MOTOR_QUEUE_EMPTY:
         default:
             logger_.err(e.what());
-            context.makeShutdown();
+            if(!recoveryStrategy_.softShutdown()){
+                logger_.err("soft shutdown fail");
+            }
             if(!stopStrategy_.emergencyStop()){
                 logger_.err("fail to deactive motor");
             }
+            context.makeShutdown();
             break;
         }
     }

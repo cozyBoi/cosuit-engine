@@ -151,3 +151,11 @@ bool SensorHandler::recovery(){
     }
     return true;
 }
+
+bool SensorHandler::softShutdown(){
+    unsigned char dummy = 0;
+    if(!canDriver_.writeSensor(SENSOR_PROTO::SEND_STOP, &dummy)){
+        return false;
+    }
+    return true;
+}

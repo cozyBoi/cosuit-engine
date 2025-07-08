@@ -28,6 +28,7 @@ public:
     std::vector<Imu> translate(RawData& buf);
     void load(std::vector<Imu> left, std::vector<Imu> right);
     bool recovery();
+    bool softShutdown();
 
 private:
     CanDriver& canDriver_;
