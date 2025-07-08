@@ -40,6 +40,7 @@ void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::st
 }
 
 bool LcmDriver::init(std::shared_ptr<IErrorSink> errorSinkPtr){
+bool LcmDriver::init(std::shared_ptr<IErrorSink> errorSinkPtr){
     logger_.log("LcmDriver init");
     errorSinkPtr_ = errorSinkPtr;
     if (!lc_.good())
