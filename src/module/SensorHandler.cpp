@@ -56,14 +56,14 @@ void SensorHandler::load(std::vector<Imu> left, std::vector<Imu> right){
     }
 }
 
-int SensorHandler::combinePair(const RawData& data, int& idx) {
-    int val = combine(data[idx], data[idx + 1]);
+int16_t SensorHandler::combinePair(const RawData& data, int& idx) {
+    int16_t val = combine(data[idx + 1], data[idx]);
     idx += 2;
     return val;
 }
 
-int SensorHandler::combine(unsigned char msb, unsigned char lsb){
-    int combined = 0;
+int16_t SensorHandler::combine(unsigned char msb, unsigned char lsb){
+    int16_t combined = 0;
     combined = combined | msb;
     combined = (combined << 8) | lsb;
     return combined;
@@ -147,6 +147,14 @@ bool SensorHandler::recovery(){
     leftDataList_.clear();
     rightDataList_.clear();
     if(!canDriver_.writeSensor(SENSOR_PROTO::SEND_START, &dummy)){
+        return false;
+    }
+    return true;
+}
+
+bool SensorHandler::softShutdown(){
+    unsigned char dummy = 0;
+    if(!canDriver_.writeSensor(SENSOR_PROTO::SEND_STOP, &dummy)){
         return false;
     }
     return true;

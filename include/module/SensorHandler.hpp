@@ -28,6 +28,7 @@ public:
     std::vector<Imu> translate(RawData& buf);
     void load(std::vector<Imu> left, std::vector<Imu> right);
     bool recovery();
+    bool softShutdown();
 
 private:
     CanDriver& canDriver_;
@@ -43,8 +44,8 @@ private:
     std::vector<Imu> parseImu(const RawData& rawDataList, int& idx);
     std::vector<Fsr> parseFsr(const RawData& rawDataList, int& idx);
     std::vector<Dist> parseDist(const RawData& rawDataList, int& idx);
-    int combinePair(const RawData& data, int& idx);
-    int combine(unsigned char msb, unsigned char lsb);
+    int16_t combinePair(const RawData& data, int& idx);
+    int16_t combine(unsigned char msb, unsigned char lsb);
 
     bool isLeftSensorData(int canId){
         if(LEFT_ID_MIN <= canId && canId <= LEFT_ID_MAX){

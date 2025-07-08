@@ -11,6 +11,7 @@
 #include "CanInitFailException.hpp"
 #include "CanWriteFailException.hpp"
 #include "MotorQueueEmptyException.hpp"
+#include "Tracer.hpp"
 using json = nlohmann::json;
 
 bool CanDriver::init(std::string canConfigPath, std::shared_ptr<IErrorSink> errorSinkPtr)
@@ -95,6 +96,7 @@ void CanDriver::run(){
         int fd = events_[i].data.fd;
         int size = this->read(fd, buf);
         if(fd == motorFd_){
+            Tracer trace("Motor set cycle with q size " + std::to_string(motorIdToPromiseQ_[buf.can_id].size()));
             if(motorIdToPromiseQ_[buf.can_id].size() == 0){
                 errorSinkPtr_->throwException(std::make_exception_ptr(MotorQueueEmptyException()));
                 return;
@@ -102,6 +104,7 @@ void CanDriver::run(){
             motorIdToPromiseQ_[buf.can_id].popFront().set_value(std::move(buf));
         }
         else if (size > 0){
+            Tracer trace("Sensor handle cycle");
             RawDataPtr data = std::make_shared<std::vector<unsigned char>>(buf.data, buf.data + buf.can_dlc);
             logger_.log("Can Driver sensor data arrived");
             callback_(buf.can_id, data);

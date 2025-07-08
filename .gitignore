@@ -48,3 +48,5 @@ __pycache__/
 # 테스트 결과
 Testing/
 CTestTestfile.cmake
+integrationTest/left_received.csv
+integrationTest/right_received.csv
