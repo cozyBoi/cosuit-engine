@@ -81,7 +81,6 @@ void ErrorHandler::handle(StateContext& context){
         }
     }
     context.wakeUpAll();
-    logger_.flush();
 }
 
 void ErrorHandler::throwException(std::exception_ptr exception){

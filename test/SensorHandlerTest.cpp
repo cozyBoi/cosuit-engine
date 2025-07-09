@@ -6,12 +6,12 @@
 #include "MockMotorHandler.hpp"
 #include "MockErrorHandler.hpp"
 #include "MockStateContext.hpp"
-#include "Logger.hpp"
+#include "PrintLogger.hpp"
 
 class SensorHandlerTest : public testing::Test {
 protected:
     lcm::LCM lc;
-    Logger logger_;
+    PrintLogger logger_;
     SensorHandler sensorHandler_;
     std::atomic<EngineState> state_;
     MockCanDriver canDriver_;

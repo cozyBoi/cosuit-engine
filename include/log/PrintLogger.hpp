@@ -1,0 +1,15 @@
+#pragma once
+#include <string>
+#include <vector>
+#include <unordered_map>
+#include <iostream>
+#include <set>
+#include "Logger.hpp"
+
+class PrintLogger : public Logger {
+public:
+    void log(const char* msg);
+    void log(std::string msg);
+    void err(const char* msg);
+    void err(std::string msg);
+};

@@ -7,10 +7,8 @@
 
 class Logger {
 public:
-    void log(const char* msg);
-    void log(std::string msg);
-    void err(const char* msg);
-    void err(std::string msg);
-    //TODO
-    void flush();
+    virtual void log(const char* msg) = 0;
+    virtual void log(std::string msg) = 0;
+    virtual void err(const char* msg) = 0;
+    virtual void err(std::string msg) = 0;
 };

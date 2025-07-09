@@ -9,7 +9,7 @@
 #include "MotorHandler.hpp"
 #include "ErrorHandler.hpp"
 #include "MotorConfigType.hpp"
-#include "Logger.hpp"
+#include "PrintLogger.hpp"
 #include "EngineState.hpp"
 #include "StateContext.hpp"
 
@@ -20,7 +20,7 @@ int main(int argc, char **argv){
     StateContext context(state, cv, stateLock);
 
     lcm::LCM lc;
-    Logger logger;
+    PrintLogger logger;
     CanDriver canDriver(logger);
     LcmDriver lcmDriver(lc, logger);
     SensorHandler sensorHandler(lcmDriver, canDriver, logger);
