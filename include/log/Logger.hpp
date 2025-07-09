@@ -1,5 +1,4 @@
 #pragma once
-#include "LogDTO.hpp"
 #include <string>
 #include <vector>
 #include <unordered_map>

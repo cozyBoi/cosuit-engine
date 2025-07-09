@@ -1,5 +1,4 @@
 #include "LcmDriver.hpp"
-#include "LogDTO.hpp"
 #include <chrono>
 #include <exception>
 #include "LcmInitFailException.hpp"
