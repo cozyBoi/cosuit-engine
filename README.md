@@ -13,6 +13,7 @@ sh setupCan.sh
 * AI model mock, motor mock, sensor mock 프로그램 실행
 ```
 cd integrationTest
+conda activate ged
 sh startModules.sh
 ```
 * main 프로그램 실행

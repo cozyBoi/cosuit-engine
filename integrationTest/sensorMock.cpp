@@ -188,9 +188,9 @@ void transmitAlternating(
 
         // ✅ 진행 상황 출력
         float progress = 100.0f * (i + 1) / minSize;
-        std::cout << "[SENSOR SEND] " << (i + 1) << " / " << minSize
-                  << " samples sent (" << std::fixed << std::setprecision(2)
-                  << progress << "%)" << std::endl;
+        // std::cout << "[SENSOR SEND] " << (i + 1) << " / " << minSize
+        //           << " samples sent (" << std::fixed << std::setprecision(2)
+        //           << progress << "%)" << std::endl;
 
         auto end = std::chrono::high_resolution_clock::now();
         auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(end - start);

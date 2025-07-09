@@ -10,13 +10,13 @@
 #include "MockErrorHandler.hpp"
 #include "MockLcmDriver.hpp"
 #include "MockStateContext.hpp"
-#include "Logger.hpp"
+#include "PrintLogger.hpp"
 #include "CanWriteFailException.hpp"
 
 class CanDriverTest : public testing::Test {
 protected:
     lcm::LCM lc;
-    Logger logger_;
+    PrintLogger logger_;
     CanDriver canDriver_;
     std::atomic<EngineState> state_;
     MockLcmDriver lcmDriver_;

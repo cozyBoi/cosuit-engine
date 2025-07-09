@@ -50,3 +50,6 @@ Testing/
 CTestTestfile.cmake
 integrationTest/left_received.csv
 integrationTest/right_received.csv
+
+# 모델 파라미터
+integrationTest/cnn+att_pretrained_model.pth
