@@ -30,6 +30,7 @@ namespace MOTOR_ERROR {
     };
 
 	const std::unordered_map<MOTOR_ERROR::ErrorCode, std::string> errorTable = {
+		{ MOTOR_ERROR::ErrorCode::FAULT_CODE_NONE,		                                 "-" },
         { MOTOR_ERROR::ErrorCode::FAULT_CODE_OVER_VOLTAGE,                               "모터에 과전압 오류가 발생했습니다." },
         { MOTOR_ERROR::ErrorCode::FAULT_CODE_UNDER_VOLTAGE,                              "모터에 저전압 오류가 발생했습니다." },
         { MOTOR_ERROR::ErrorCode::FAULT_CODE_DRV,                                        "모터 드라이버에 오류가 발생했습니다." },
