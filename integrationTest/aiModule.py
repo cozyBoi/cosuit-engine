@@ -151,7 +151,8 @@ def imu_handler(channel, data):
             print("result:", class_names[idx])
         else:
             print(f"Invalid prediction: {idx}")
-        queue.clear()
+        # queue.clear()
+        del queue[:5]
 #-------------------------------------------------------------------------------------------------------------------------#
 
 class_names = {0: "Lv R HS", 1: "Lv L HS", 2: "Lv L TO", 3: "Lv R TO", 
