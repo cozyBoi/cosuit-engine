@@ -1,5 +1,6 @@
 #pragma once
-
+#include "EnumConvertFailException.hpp"
+#include "PublishSensorFailException.hpp"
 #include "CanConfigFailException.hpp"
 #include "CanInitFailException.hpp"
 #include "CanUnknownIdException.hpp"

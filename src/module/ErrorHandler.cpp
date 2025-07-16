@@ -31,14 +31,13 @@ void ErrorHandler::handle(StateContext& context){
     } catch (const CustomException& e){
         switch (e.code())
         {
+        // temporal errors
         case ENGINE_ERROR::ErrorCode::ENUM_CONVERT_FAIL:
         case ENGINE_ERROR::ErrorCode::PUBLISH_SENSOR_FAIL:
             logger_.err(e.what());
-            if(!recoveryStrategy_.softShutdown()){
-                logger_.err("soft shutdown fail");
-            }
             context.makeRunning();
             break;
+        // init errors (don't need to shutdown motor)
         case ENGINE_ERROR::ErrorCode::LCM_INIT_FAIL:
         case ENGINE_ERROR::ErrorCode::CAN_CONFIG_FAIL:
         case ENGINE_ERROR::ErrorCode::CAN_INIT_FAIL:
@@ -51,6 +50,7 @@ void ErrorHandler::handle(StateContext& context){
             }
             context.makeShutdown();
             break;
+        // recovable errors
         case ENGINE_ERROR::ErrorCode::SENSOR_CHECKSUM_FAIL:
             logger_.err(e.what());
             if(!recoveryStrategy_.recovery()){
@@ -58,12 +58,16 @@ void ErrorHandler::handle(StateContext& context){
                 if(!recoveryStrategy_.softShutdown()){
                     logger_.err("soft shutdown fail");
                 }
+                if(!stopStrategy_.emergencyStop()){
+                    logger_.err("fail to deactive motor");
+                }
                 context.makeShutdown();
             }
             else{
                 context.makeRunning();
             }
             break;
+        // non-recovable errors
         case ENGINE_ERROR::ErrorCode::MOTOR_UNKNOWN_EVENT:
         case ENGINE_ERROR::ErrorCode::MOTOR_STATE_ERROR:
         case ENGINE_ERROR::ErrorCode::SENSOR_ERROR:

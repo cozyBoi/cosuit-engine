@@ -20,4 +20,5 @@ public:
     MOCK_METHOD(std::vector<Imu>, translate, (RawData& buf));
     MOCK_METHOD(void, load, (std::vector<Imu> left, std::vector<Imu> right));
     MOCK_METHOD(bool, recovery, (), (override) );
+    MOCK_METHOD(bool, softShutdown, (), (override) );
 };
