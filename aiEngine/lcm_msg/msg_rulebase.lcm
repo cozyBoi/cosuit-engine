@@ -1,0 +1,7 @@
+package lcm_header;
+// channel name : MSG_RULEBASED
+struct RuleBase
+{
+    int64_t Timestamp[2];
+    double Probability[6];
+}

@@ -1,0 +1,7 @@
+package lcm_header;
+// channel name : MSG_AI
+struct AI
+{
+    int64_t Timestamp[2];
+    double Probability[5];
+}

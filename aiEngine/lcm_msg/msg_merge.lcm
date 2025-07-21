@@ -1,0 +1,11 @@
+package lcm_header;
+// channel name :MSG_JUDGEMENT
+struct Judgment  
+{
+    int64_t Timestamp[4];
+    int8_t signal[2][3];
+    double Probability[6];
+    double rule_debug[6];
+    double ai_debug[5];
+    double merge_debug[6];
+}
