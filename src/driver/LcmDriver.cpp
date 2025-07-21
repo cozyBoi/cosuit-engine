@@ -12,19 +12,19 @@ bool LcmDriver::publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& r
         logger_.err("list number doesn't match, publish sensor fail");
         return false;
     }
-    sensor::lcm_imu sensorData;
-    sensorData.left_shank = leftImuList[0].to_lcm_msg();
-    sensorData.left_thigh = leftImuList[1].to_lcm_msg();
-    sensorData.right_shank = rightImuList[0].to_lcm_msg();
-    sensorData.right_thigh= rightImuList[1].to_lcm_msg();
-    sensorData.timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+    lcm_header::SensingData sensorData;
+    sensorData = leftImuList[0].fill_left_shank(sensorData);
+    sensorData = leftImuList[1].fill_left_thigh(sensorData);
+    sensorData = rightImuList[0].fill_right_shank(sensorData);
+    sensorData = rightImuList[1].fill_right_thigh(sensorData);
+    sensorData.Timestamp[0] = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch()).count();
     logger_.log("publish sensor data");
     lc_.publish(SENSOR_CHANNEL, &sensorData);
     return true;
 }
 
-void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg){
+void LcmDriver::onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const lcm_header::Judgement *msg){
     Tracer trace("Motor handle cycle");
     logger_.log("lcm get data");
     gaitEvent ge;

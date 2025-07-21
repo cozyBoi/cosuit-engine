@@ -1,5 +1,0 @@
-package motor;
-
-struct lcm_event {
-    int32_t event[4];
-}

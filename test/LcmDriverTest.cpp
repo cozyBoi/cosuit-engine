@@ -3,7 +3,7 @@
 #include <chrono>
 #include <mutex>
 #include <memory>
-#include "lcm_event.hpp"
+#include "Judgement.hpp"
 #include "LcmDriver.hpp"
 #include "MockCanDriver.hpp"
 #include "MockSensorHandler.hpp"
@@ -76,11 +76,10 @@ TEST_F(LcmDriverTest, PUBLISH_SENSOR_FAIL_WHEN_DATA_NUMBER_IS_NOT_MATCH) {
 
 TEST_F(LcmDriverTest, ON_MESSAGE_JUDGEMENT_SUCCESS) {
     //given
-    motor::lcm_event le;
-    le.event[0] = 0;
-    le.event[1] = 0;
-    le.event[2] = 0;
-    le.event[3] = 0;
+    lcm_header::Judgement le;
+    le.signal[0][0] = 0;
+    le.signal[0][1] = 0;
+    le.signal[0][2] = 0;
     lcmDriver_.init(errorHandlerPtr_);
     //when
     EXPECT_CALL(*errorHandlerPtr_, throwException(::testing::_)).Times(0);
@@ -92,11 +91,10 @@ TEST_F(LcmDriverTest, ON_MESSAGE_JUDGEMENT_SUCCESS) {
 
 TEST_F(LcmDriverTest, ON_MESSAGE_JUDGEMENT_FAIL_WHEN_LCM_EVENT_HAS_WRONG_EVENT_DIGIT) {
     //given
-    motor::lcm_event le;
-    le.event[0] = 4;
-    le.event[1] = 4;
-    le.event[2] = 4;
-    le.event[3] = 4;
+    lcm_header::Judgement le;
+    le.signal[0][0] = 4;
+    le.signal[0][1] = 4;
+    le.signal[0][2] = 4;
     lcmDriver_.init(errorHandlerPtr_);
     //when
     EXPECT_CALL(*errorHandlerPtr_, throwException(::testing::_)).Times(1);

@@ -1,5 +1,5 @@
 #pragma once
-#include "lcm_event.hpp"
+#include "Judgement.hpp"
 #include <exception>
 #include "EnumConvertFailException.hpp"
 #include "CustomException.hpp"
@@ -33,12 +33,12 @@ enum class direction{
 
 class gaitEvent {
 public:
-    static gaitEvent from_lcm_msg(motor::lcm_event le){
+    static gaitEvent from_lcm_msg(lcm_header::Judgement le){
         gaitEvent ge;
-        ge.gp = getGaitPhase(le.event[1]);
-        ge.ls = getLegSide(le.event[0]);
-        ge.gc = getGroundCondition(le.event[2]);
-        ge.d = getDirection(le.event[3]);
+        // ge.gp = getGaitPhase(le.event[1]);
+        // ge.ls = getLegSide(le.event[0]);
+        // ge.gc = getGroundCondition(le.event[2]);
+        // ge.d = getDirection(le.event[3]);
         return ge;
     }
     legSide ls;

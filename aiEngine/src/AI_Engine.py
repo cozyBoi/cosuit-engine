@@ -14,8 +14,8 @@ import pycuda.driver as cuda
 import pycuda.autoinit
 import torch
 import torch.nn.functional as F
-from lcm_header import SensingData as InputMsg  # 입력 메시지 타입
-from lcm_header import AI as OutputMsg          # 출력 메시지 타입
+from ../../lcm/lcm_header import SensingData as InputMsg  # 입력 메시지 타입
+from ../../lcm/lcm_header import AI as OutputMsg          # 출력 메시지 타입
 
 # 12개 IMU 센서 피처 인덱스 정의 (2~13번 인덱스)
 FEATURE_INDICES = list(range(2, 14))

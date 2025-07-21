@@ -7,4 +7,5 @@ lcm-gen 1.5.0
 from .SensingData import SensingData
 from .RuleBase import RuleBase
 from .AI import AI
-from .Judgment import Judgment
+from .Judgement import Judgement as Judgement
+

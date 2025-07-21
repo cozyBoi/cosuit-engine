@@ -23,6 +23,7 @@ include(${LCM_USE_FILE})
 
 # include 경로 설정
 include_directories(
+    ${CMAKE_SOURCE_DIR}/lcm/lcm_header
     ${CMAKE_SOURCE_DIR}/include/
     ${CMAKE_SOURCE_DIR}/include/errorCode
     ${CMAKE_SOURCE_DIR}/include/log
@@ -30,9 +31,6 @@ include_directories(
     ${CMAKE_SOURCE_DIR}/include/util
     ${CMAKE_SOURCE_DIR}/include/driver
     ${CMAKE_SOURCE_DIR}/include/type
-    ${CMAKE_SOURCE_DIR}/include/lcm
-    ${CMAKE_SOURCE_DIR}/include/lcm/motor
-    ${CMAKE_SOURCE_DIR}/include/lcm/sensor
     ${CMAKE_SOURCE_DIR}/include/exception
 )
 
@@ -74,6 +72,7 @@ add_executable(
 )
 
 target_include_directories(testExec PRIVATE
+    ${CMAKE_SOURCE_DIR}/lcm/lcm_header
     ${CMAKE_SOURCE_DIR}/test/mock
 )
 

@@ -1,6 +1,6 @@
 package lcm_header;
 // channel name :MSG_JUDGEMENT
-struct Judgment  
+struct Judgement  
 {
     int64_t Timestamp[4];
     int8_t signal[2][3];

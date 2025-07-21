@@ -10,10 +10,10 @@
 #include "Logger.hpp"
 #include "SensorType.hpp"
 #include "GaitEventType.hpp"
-#include "lcm_event.hpp"
 #include "EngineState.hpp"
 #include "IErrorSink.hpp"
 #include "StateContext.hpp"
+#include "Judgement.hpp"
 
 class MockLcmDriver : public LcmDriver{
 public:
@@ -22,6 +22,6 @@ public:
     MOCK_METHOD(void, run, ());
     MOCK_METHOD(void, deInit, ());
     MOCK_METHOD(bool, publishSensor, (std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList));
-    MOCK_METHOD(void, onMessageJudgement, (const lcm::ReceiveBuffer* rbuf, const std::string& chan, const motor::lcm_event* msg));
+    MOCK_METHOD(void, onMessageJudgement, (const lcm::ReceiveBuffer* rbuf, const std::string& chan, const lcm_header::Judgement* msg));
     MOCK_METHOD(void, setCallback, (std::function<void(gaitEvent)> cb));
 };

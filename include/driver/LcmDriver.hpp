@@ -7,14 +7,15 @@
 #include <condition_variable>
 #include "Logger.hpp"
 #include "SensorType.hpp"
-#include "GaitEventType.hpp"
-#include "lcm_event.hpp"
 #include "EngineState.hpp"
 #include "IErrorSink.hpp"
 #include "StateContext.hpp"
+#include "GaitEventType.hpp"
+#include "SensingData.hpp"
+#include "Judgement.hpp"
 
-#define SENSOR_CHANNEL "SENSOR"
-#define JUDGEMENT_RESULT "JUDGEMENT_RESULT"
+#define SENSOR_CHANNEL "MSG_SENSINGDATA"
+#define JUDGEMENT_RESULT "MSG_JUDGEMENT"
 
 class LcmDriver{
 public:
@@ -23,7 +24,7 @@ public:
     void run();
     void deInit();
     bool publishSensor(std::vector<Imu>& leftImuList, std::vector<Imu>& rightImuList);
-    void onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const motor::lcm_event *msg);
+    void onMessageJudgement(const lcm::ReceiveBuffer *rbuf, const std::string &chan, const lcm_header::Judgement *msg);
     void setCallback(std::function<void(gaitEvent)> cb) {
         motor_callback_ = cb;
     }

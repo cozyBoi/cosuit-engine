@@ -1,5 +1,5 @@
 #pragma once
-#include "lcm_imu.hpp"
+#include "SensingData.hpp"
 
 struct Imu {
     float acc_x;
@@ -12,17 +12,33 @@ struct Imu {
     float gyro_y;
     float gyro_z;
 
-    sensor::imu_data to_lcm_msg(){
-        sensor::imu_data msg;
-        msg.acc_x = acc_x;
-        msg.acc_y = acc_y;
-        msg.acc_z = acc_z;
-        msg.roll  = roll;
-        msg.pitch = pitch;
-        msg.yaw   = yaw;
-        msg.gyro_x = gyro_x;
-        msg.gyro_y = gyro_y;
-        msg.gyro_z = gyro_z;
+    lcm_header::SensingData fill_right_thigh(lcm_header::SensingData& msg){
+        msg.DataSet[0] = gyro_y;
+        return msg;
+    }
+
+    lcm_header::SensingData fill_left_thigh(lcm_header::SensingData& msg){
+        msg.DataSet[1] = gyro_y;
+        return msg;
+    }
+
+    lcm_header::SensingData fill_right_shank(lcm_header::SensingData& msg){
+        msg.DataSet[2] = acc_x;
+        msg.DataSet[3] = acc_y;
+        msg.DataSet[4] = acc_z;
+        msg.DataSet[5] = gyro_x;
+        msg.DataSet[6]= gyro_y;
+        msg.DataSet[7] = gyro_z;
+        return msg;
+    }
+
+    lcm_header::SensingData fill_left_shank(lcm_header::SensingData& msg){
+        msg.DataSet[8] = acc_x;
+        msg.DataSet[9] = acc_y;
+        msg.DataSet[10] = acc_z;
+        msg.DataSet[11] = gyro_x;
+        msg.DataSet[12]= gyro_y;
+        msg.DataSet[13] = gyro_z;
         return msg;
     }
 };
