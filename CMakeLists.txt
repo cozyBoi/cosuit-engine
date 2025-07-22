@@ -97,3 +97,41 @@ target_link_libraries(sensorMock lcm)
 # add_executable(motorActivator integrationTest/motorActivator.cpp)
 # target_include_directories(motorActivator PRIVATE ${PROJECT_SOURCE_DIR}/include)
 # target_link_libraries(motorActivator lcm)
+
+# =======================================
+# aiEngine Judgement_Engine & Rule_Base_Engine 추가
+# =======================================
+
+# aiEngine 실행 파일 출력 디렉토리 설정
+set(AI_ENGINE_SRC_DIR ${CMAKE_SOURCE_DIR}/aiEngine/src)
+set(AI_ENGINE_BIN_DIR ${CMAKE_SOURCE_DIR}/aiEngine/bin)
+file(MAKE_DIRECTORY ${AI_ENGINE_BIN_DIR})
+
+# 실행 파일 출력 위치 설정
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${AI_ENGINE_BIN_DIR})
+
+# Judgement_Engine
+add_executable(Judgement_Engine
+    ${AI_ENGINE_SRC_DIR}/Judgement_Engine.cpp
+)
+
+target_include_directories(Judgement_Engine PRIVATE
+    ${CMAKE_SOURCE_DIR}/lcm/lcm_header
+)
+
+target_link_libraries(Judgement_Engine lcm)
+
+# Rule_Base_Engine
+add_executable(Rule_Base_Engine
+    ${AI_ENGINE_SRC_DIR}/Rule_Base_Engine.cpp
+)
+
+target_include_directories(Rule_Base_Engine PRIVATE
+    ${CMAKE_SOURCE_DIR}/lcm/lcm_header
+)
+
+target_link_libraries(Rule_Base_Engine lcm)
+
+# 헤더 파일 디렉토리 포함
+target_include_directories(Judgement_Engine PRIVATE ${AI_ENGINE_SRC_DIR})
+target_include_directories(Rule_Base_Engine PRIVATE ${AI_ENGINE_SRC_DIR})

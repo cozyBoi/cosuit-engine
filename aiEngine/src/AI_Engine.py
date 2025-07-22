@@ -49,7 +49,10 @@ def extract_event_probs_from_phases(phase_probs):
     LHS = phase_probs[:, 2]
     RTO = phase_probs[:, 3]
     # 다음 시점으로 이동
-
+    RHS_next = np.roll(RHS, -1)
+    LTO_next = np.roll(LTO, -1)
+    LHS_next = np.roll(LHS, -1)
+    RTO_next = np.roll(RTO, -1)
     event_raw = {
         "LTO": np.minimum(RHS, LTO_next),
         "LHS": np.minimum(LTO, LHS_next),
@@ -131,7 +134,7 @@ class RealTimeGaitPredictor:
             out.Timestamp[1] = int((time.perf_counter() - self.start_time)* 1000)
             # self.lc.publish('MSG_AI', out.encode())
 
-            print(f"Sent: Lhs:{final[0]}%, lto:{final[1]}%, rhs:{final[2]}%, Lto:{final[3]}%, other:{final[4]}% ")
+            print(f"Sent: Lhs:{final[0]}%, lto:{final[1]}%, rhs:{final[2]}%, Rto:{final[3]}%, other:{final[4]}% ")
 
     # LCM 메시지 수신 루프
     def run(self):

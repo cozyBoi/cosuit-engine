@@ -9,10 +9,13 @@ sh compile.sh
 * 모든 모듈 시작
 ```
 sh startAll.sh
-# 종료 sh stopAll.sh
 ```
 * main 프로그램 실행
 * 인터페이스 명 json을 매개변수로 넘김
 ```
 build/cosuit_engine json/canConfig.json json/motorConfig.json
+```
+* 백그라운드에서 동작 중인 모듈들 반드시 종료
+```
+sh stopAll.sh
 ```
