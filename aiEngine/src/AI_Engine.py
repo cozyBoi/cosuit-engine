@@ -9,13 +9,16 @@ import time
 import numpy as np
 from collections import deque
 from joblib import load
+import sys
 import tensorrt as trt
 import pycuda.driver as cuda
 import pycuda.autoinit
 import torch
 import torch.nn.functional as F
-from ../../lcm/lcm_header import SensingData as InputMsg  # 입력 메시지 타입
-from ../../lcm/lcm_header import AI as OutputMsg          # 출력 메시지 타입
+import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../lcm')))
+from lcm_header import SensingData as InputMsg  # 입력 메시지 타입
+from lcm_header import AI as OutputMsg          # 출력 메시지 타입
 
 # 12개 IMU 센서 피처 인덱스 정의 (2~13번 인덱스)
 FEATURE_INDICES = list(range(2, 14))
@@ -46,7 +49,7 @@ def extract_event_probs_from_phases(phase_probs):
     LHS = phase_probs[:, 2]
     RTO = phase_probs[:, 3]
     # 다음 시점으로 이동
-/
+
     event_raw = {
         "LTO": np.minimum(RHS, LTO_next),
         "LHS": np.minimum(LTO, LHS_next),
@@ -126,7 +129,7 @@ class RealTimeGaitPredictor:
                 out.Probability[out_idx] = final[src_idx]
             out.Timestamp[0] = sensing_time
             out.Timestamp[1] = int((time.perf_counter() - self.start_time)* 1000)
-            self.lc.publish('MSG_AI', out.encode())
+            # self.lc.publish('MSG_AI', out.encode())
 
             print(f"Sent: Lhs:{final[0]}%, lto:{final[1]}%, rhs:{final[2]}%, Lto:{final[3]}%, other:{final[4]}% ")
 
@@ -139,7 +142,7 @@ class RealTimeGaitPredictor:
 # 실행 엔트리 포인트
 if __name__ == '__main__':
     # 경로 수정 필요함
-    ENGINE_PATH = '../best_cnn_sckikt_model.engine'
-    SCALER_PATH = '../scaler.pkl'
+    ENGINE_PATH = 'aiEngine/best_cnn_sckikt_model.engine'
+    SCALER_PATH = 'aiEngine/scaler.pkl'
     RealTimeGaitPredictor(ENGINE_PATH, SCALER_PATH).run()
 

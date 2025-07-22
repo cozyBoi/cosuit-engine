@@ -201,10 +201,20 @@ void transmitAlternating(
 }
 
 
-int main() {
+int main(int argc, char* argv[]) {
     const std::string ifname = "vcan0";
-    const std::string leftFile = "left.csv";
-    const std::string rightFile = "right.csv";
+
+    if (argc < 3) {
+        std::cerr << "Usage: " << argv[0] << " <left_file.csv> <right_file.csv>" << std::endl;
+        return 1;
+    }
+
+    const std::string leftFile = argv[1];
+    const std::string rightFile = argv[2];
+
+    std::cout << "Interface: " << ifname << std::endl;
+    std::cout << "Left File: " << leftFile << std::endl;
+    std::cout << "Right File: " << rightFile << std::endl;
 
     int sock = setupCanSocket(ifname);
 
