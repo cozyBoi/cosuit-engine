@@ -27,3 +27,10 @@ if [ -n "$first_mock_pid" ]; then
     echo "Killing Mock PID: $first_mock_pid"
     kill -9 $first_mock_pid
 fi
+
+# sensorMock
+first_mock_pid=$(ps -ef | grep '[A]I_Engine' | awk 'NR==1 {print $2}')
+if [ -n "$first_mock_pid" ]; then
+    echo "Killing Mock PID: $first_mock_pid"
+    kill -9 $first_mock_pid
+fi

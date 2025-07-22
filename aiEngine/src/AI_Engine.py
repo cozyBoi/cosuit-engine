@@ -121,6 +121,7 @@ class RealTimeGaitPredictor:
 
             # 로짓 → 확률 → 이벤트 추출 및 정규화
             probs = F.softmax(torch.from_numpy(output), dim=1).cpu().numpy()  # (1,4)
+            print(f"Sent: Lhs:{probs[0,2]:.2f}, Lto:{probs[0,1]:.2f}, Rhs:{probs[0,0]:.2f}, Rto:{probs[0,3]:.2f}")
             event_probs = extract_event_probs_from_phases(probs)
             final = np.stack([event_probs[k] for k in ["Others","RHS","LTO","LHS","RTO"]], axis=1)[0]
             final = np.round(final, 4)
@@ -134,7 +135,7 @@ class RealTimeGaitPredictor:
             out.Timestamp[1] = int((time.perf_counter() - self.start_time)* 1000)
             # self.lc.publish('MSG_AI', out.encode())
 
-            print(f"Sent: Lhs:{final[0]}%, lto:{final[1]}%, rhs:{final[2]}%, Rto:{final[3]}%, other:{final[4]}% ")
+            # print(f"Sent: Lhs:{final[0]}%, lto:{final[1]}%, rhs:{final[2]}%, Rto:{final[3]}%, other:{final[4]}% ")
 
     # LCM 메시지 수신 루프
     def run(self):
@@ -148,4 +149,3 @@ if __name__ == '__main__':
     ENGINE_PATH = 'aiEngine/best_cnn_sckikt_model.engine'
     SCALER_PATH = 'aiEngine/scaler.pkl'
     RealTimeGaitPredictor(ENGINE_PATH, SCALER_PATH).run()
-
