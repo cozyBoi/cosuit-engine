@@ -1,3 +1,16 @@
+# LCM 설치
+```
+sudo apt update
+sudo apt install libglib2.0-dev
+git clone https://github.com/lcm-proj/lcm.git
+cd lcm
+mkdir build
+cd build
+cmake ..
+make -j4
+sudo make install
+```
+
 # 실행방법
 ```
 sh compile.sh

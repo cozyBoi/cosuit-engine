@@ -132,6 +132,17 @@ target_include_directories(Rule_Base_Engine PRIVATE
 
 target_link_libraries(Rule_Base_Engine lcm)
 
+# Sensing
+add_executable(Sensing
+    ${AI_ENGINE_SRC_DIR}/Sensing.cpp
+)
+
+target_include_directories(Sensing PRIVATE
+    ${CMAKE_SOURCE_DIR}/lcm/lcm_header
+)
+
+target_link_libraries(Sensing lcm)
+
 # 헤더 파일 디렉토리 포함
 target_include_directories(Judgement_Engine PRIVATE ${AI_ENGINE_SRC_DIR})
 target_include_directories(Rule_Base_Engine PRIVATE ${AI_ENGINE_SRC_DIR})

@@ -70,6 +70,7 @@ class RealTimeGaitPredictor:
             runtime = trt.Runtime(TRT_LOGGER)
             engine = runtime.deserialize_cuda_engine(f.read())
         self.context = engine.create_execution_context()
+        self.outFile = open("gaitProb.out", "w")
 
         # LCM 초기화 및 메시지 구독
         self.set_time = True
@@ -78,6 +79,10 @@ class RealTimeGaitPredictor:
         self.start_time = 0.0
         self._last_ai_ts = None
         self.buffer = deque(maxlen=WINDOW_SIZE)  # 슬라이딩 윈도우 버퍼
+
+    def close(self):
+        if self.outFile:
+            self.outFile.close()
 
     # LCM 메시지를 받아서 추론하는 콜백 함수
     def _handle_input(self, channel, data):
@@ -121,7 +126,16 @@ class RealTimeGaitPredictor:
 
             # 로짓 → 확률 → 이벤트 추출 및 정규화
             probs = F.softmax(torch.from_numpy(output), dim=1).cpu().numpy()  # (1,4)
-            print(f"Sent: Lhs:{probs[0,2]:.2f}, Lto:{probs[0,1]:.2f}, Rhs:{probs[0,0]:.2f}, Rto:{probs[0,3]:.2f}")
+            # print(f"Sent: Lhs:{probs[0,2]:.2f}, Lto:{probs[0,1]:.2f}, Rhs:{probs[0,0]:.2f}, Rto:{probs[0,3]:.2f}")
+
+            # 확률 벡터 → 원핫 벡터
+            one_hot = np.zeros_like(probs)
+            one_hot[0, np.argmax(probs)] = 1
+
+            # 출력
+            #print(f"Lhs:{one_hot[0,2]:.0f}, Lto:{one_hot[0,1]:.0f}, Rhs:{one_hot[0,0]:.0f}, Rto:{one_hot[0,3]:.0f}")
+            self.outFile.write(f"Lhs:{one_hot[0,2]:.0f}, Lto:{one_hot[0,1]:.0f}, Rhs:{one_hot[0,0]:.0f}, Rto:{one_hot[0,3]:.0f}" + "\n")
+
             event_probs = extract_event_probs_from_phases(probs)
             final = np.stack([event_probs[k] for k in ["Others","RHS","LTO","LHS","RTO"]], axis=1)[0]
             final = np.round(final, 4)
@@ -148,4 +162,9 @@ if __name__ == '__main__':
     # 경로 수정 필요함
     ENGINE_PATH = 'aiEngine/best_cnn_sckikt_model.engine'
     SCALER_PATH = 'aiEngine/scaler.pkl'
-    RealTimeGaitPredictor(ENGINE_PATH, SCALER_PATH).run()
+    p = RealTimeGaitPredictor(ENGINE_PATH, SCALER_PATH)
+    try:
+        p.run()
+    finally:
+        p.close()
+    
