@@ -1,3 +1,7 @@
+# Deprecated
+- 본 프로젝트는 더 이상 이 레포지토리에서 관리되지 않습니다.
+- 팀이 공유하는 private monorepo 에서 관리됩니다.
+  
 # 실행방법
 ```
 sh compile.sh
